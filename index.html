@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chronicle</title>
+<style>
+  :root {
+    /* Editorial serif kept for prose & display — Chronicle's identity, not seed-driven */
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "Hoefler Text", Cambria, Georgia, "Times New Roman", serif;
+
+    /* ---- Theme-Kit contract: fallbacks so the page looks right before the engine boots ---- */
+    --bg: #EEF0F4; --card: #FBFCFE; --surface-2: #F4F6F9; --surface-3: #E8EBF0;
+    --field: #FBFCFE; --field-hover: #F1F4F8;
+    --line: #D9DEE6; --line-soft: #E6EAF0; --edge: #BEC6D2;
+    --ink: #1B2230; --ink-soft: #3A4253; --muted: #626B7C;
+    --accent: #46527F; --accent-soft: #E7EAF5; --accent-ink: #34406B; --on-accent: #ffffff;
+    --s0: #15803d; --s0bg: #dcfce7; --s1: #b45309; --s1bg: #fef3c7;
+    --s2: #c2410c; --s2bg: #ffedd5; --s3: #b91c1c; --s3bg: #fee2e2;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+    /* ---- Chronicle's own variable names, bridged onto the Theme-Kit contract ---- */
+    --sans: var(--font);
+    --surface: var(--card);
+    --text: var(--ink);
+    --text-muted: var(--muted);
+    --border: var(--line);
+    --accent-strong: var(--accent-ink);
+    --accent-weak: var(--accent-soft);
+    --accent2: #8A5775; --accent2-weak: #F0E7EE;   /* live values derived from the seed by the engine glue */
+    --danger: var(--s3); --danger-weak: var(--s3bg);
+    --spine: var(--edge);
+    --shadow: 0 1px 2px rgba(15,20,30,.06), 0 8px 22px rgba(15,20,30,.08);
+    --shadow-lift: 0 2px 6px rgba(15,20,30,.10), 0 16px 36px rgba(15,20,30,.16);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 22px 110px; }
+
+  header.app { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: saturate(1.5) blur(10px); border-bottom: 1px solid var(--border); }
+  .head-inner { max-width: 880px; margin: 0 auto; padding: 13px 22px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .title-input { font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); background: transparent; border: none; outline: none; padding: 3px 6px; margin: -3px -6px; border-radius: 8px; min-width: 60px; flex: 1 1 200px; }
+  .title-input:hover { background: var(--surface-2); }
+  .title-input:focus { background: var(--surface-2); box-shadow: 0 0 0 2px var(--accent); }
+  .head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  button { font-family: inherit; font-size: 13.5px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 13px; cursor: pointer; transition: background .14s, border-color .14s, box-shadow .14s, transform .05s, color .14s; white-space: nowrap; }
+  button:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--border) 60%, var(--text-muted)); }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 1px 2px rgba(20,22,26,.12); }
+  button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  button.ghost { background: transparent; }
+  button.danger { color: var(--danger); border-color: var(--border); }
+  button.danger:hover { background: var(--danger-weak); border-color: var(--danger); }
+  button.icon { padding: 7px 9px; line-height: 1; font-size: 15px; }
+  .row-btn { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+  .link { background: none; border: none; padding: 0; color: var(--accent); font-size: 13px; cursor: pointer; }
+  .link:hover { text-decoration: underline; }
+
+  .banner { display: none; background: var(--danger-weak); color: var(--text); border: 1px solid var(--danger); border-radius: var(--radius); padding: 12px 14px; margin: 18px 0 0; gap: 12px; align-items: flex-start; }
+  .banner.show { display: flex; }
+  .banner b { color: var(--danger); } .banner .grow { flex: 1; }
+  .nudge { display: none; background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin: 14px 0 0; gap: 12px; align-items: center; font-size: 13px; }
+  .nudge.show { display: flex; }
+  .nudge .grow { flex: 1; }
+
+  .hero { padding: 24px 2px 20px; }
+  .hero-meta { font-size: 13px; color: var(--text-muted); display: flex; gap: 11px; flex-wrap: wrap; align-items: baseline; margin-bottom: 11px; }
+  .hero-meta b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .hero-meta .dot { opacity: .45; }
+  .hero-bar { height: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .hero-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 999px; transition: width .45s cubic-bezier(.22,.61,.36,1); }
+
+  .sec { border-bottom: 1px solid var(--border); }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+  .sec-toggle { flex: 1; display: flex; align-items: center; padding: 18px 6px 18px 2px; cursor: pointer; user-select: none; border-radius: 8px; }
+  .sec-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  .section-head h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin: 0; display: flex; align-items: center; flex-wrap: wrap; }
+  .sec-toggle:hover .caret, .sec-toggle:hover h2 { color: var(--text); }
+  .caret { display: inline-block; font-size: 9px; color: var(--accent); margin-right: 10px; transition: transform .18s ease; transform: translateY(-1px); }
+  .sec.collapsed .caret { transform: translateY(-1px) rotate(-90deg); }
+  .sec.collapsed .sec-body { display: none; }
+  .sec:not(.collapsed) .sec-body { animation: reveal .24s ease; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+  .sec-body { padding: 2px 2px 24px; }
+  .muted-tag { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-muted); opacity: .85; margin-left: 7px; }
+  .head-count { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-muted); margin-left: 11px; font-variant-numeric: tabular-nums; }
+  .head-controls { display: flex; gap: 12px; align-items: center; cursor: default; padding-left: 6px; }
+  .section-intro { color: var(--text-muted); font-size: 13.5px; margin: -2px 0 16px; }
+
+  .comp-form { display: flex; flex-direction: column; gap: 17px; }
+  .cfield { display: block; }
+  .clab { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 7px; }
+  .chint { font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .9; }
+  .cinput { width: 100%; font-family: inherit; font-size: 15px; line-height: 1.55; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; outline: none; transition: border-color .14s, box-shadow .14s; }
+  textarea.cinput { resize: none; overflow: hidden; min-height: 48px; }
+  .cinput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  select.cinput { appearance: auto; }
+  .cselect { margin-bottom: 10px; }
+
+  /* Periods (timeline) */
+  .period-list { display: flex; flex-direction: column; gap: 8px; }
+  .period-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 11px; padding: 8px 9px; transition: box-shadow .14s; }
+  .period-row:hover { box-shadow: var(--shadow); }
+  .p-name { flex: 1 1 150px; min-width: 130px; }
+  .p-when { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; }
+  .p-when input { width: 108px; }
+  .to-arrow { color: var(--text-muted); font-size: 14px; }
+  .period-controls { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+
+  .chip { font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; padding: 2px 9px; border-radius: 999px; background: var(--accent-weak); color: var(--accent); border: 1px solid transparent; white-space: nowrap; }
+  .num { display: inline-flex; align-items: center; justify-content: center; min-width: 27px; height: 27px; padding: 0 7px; border-radius: 8px; background: var(--accent-weak); color: var(--accent); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+
+  .plot-grid { display: flex; flex-direction: column; gap: 10px; }
+  .plot-card { text-align: left; width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 15px; align-items: start; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 14px; padding: 15px 17px; box-shadow: var(--shadow); cursor: pointer; transition: border-color .14s, box-shadow .16s, transform .12s; }
+  .plot-card:hover { box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+  .plot-card.scene { border-left-color: var(--accent); }
+  .plot-card.sequel { border-left-color: var(--accent2); }
+  .plot-card.scene:hover { border-color: var(--accent); border-left-color: var(--accent); }
+  .plot-card.sequel:hover { border-color: var(--accent2); border-left-color: var(--accent2); }
+  .plot-card.sequel .num { background: var(--accent2-weak); color: var(--accent2); }
+  .pc-main { min-width: 0; }
+  .pc-title { display: block; font-family: var(--serif); font-weight: 600; font-size: 18px; letter-spacing: -0.005em; margin-bottom: 4px; }
+  .pc-purpose { display: block; color: var(--text-muted); font-size: 13.5px; line-height: 1.45; }
+  .pc-foot { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .pc-type { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .plot-card.sequel .pc-type { color: var(--accent2); }
+  .pips { display: inline-flex; gap: 4px; }
+  .pip { width: 20px; height: 5px; border-radius: 3px; background: var(--border); }
+  .plot-card.scene .pip.filled { background: var(--accent); }
+  .plot-card.sequel .pip.filled { background: var(--accent2); }
+  .pc-count { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .pc-expand { font-size: 12px; color: var(--text-muted); }
+
+  .item-list { display: flex; flex-direction: column; gap: 8px; }
+  .item-row { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 9px; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 11px; padding: 8px 9px; transition: border-color .14s, box-shadow .14s; }
+  .item-row:hover { box-shadow: var(--shadow); }
+  .item-row.scene { border-left-color: var(--accent); }
+  .item-row.sequel { border-left-color: var(--accent2); }
+  .item-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .row-sub { font-size: 12px; color: var(--text-muted); padding-left: 2px; }
+  .row-sub .linked { color: var(--accent); font-weight: 600; }
+  .reorder { display: flex; flex-direction: column; gap: 3px; }
+  .reorder button { padding: 2px 7px; font-size: 11px; line-height: 1; }
+  .reorder button:disabled { opacity: .35; cursor: default; }
+  .content-title { width: 100%; font-family: inherit; font-size: 14.5px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; outline: none; transition: border-color .14s, box-shadow .14s; }
+  .content-title:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+
+  .empty { border: 1px dashed var(--border); border-radius: var(--radius); padding: 30px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+  .empty b { color: var(--text); font-weight: 600; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(10,12,16,.5); display: none; align-items: flex-start; justify-content: center; padding: 44px 16px; z-index: 50; overflow-y: auto; }
+  .overlay.show { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 70px rgba(0,0,0,.34); width: 100%; max-width: 560px; padding: 24px 26px 26px; animation: pop .16s ease; }
+  @keyframes pop { from { transform: translateY(8px) scale(.99); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .modal-head h3 { margin: 0; font-family: var(--serif); font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+  .modal-head .sub { color: var(--text-muted); font-size: 13px; margin-top: 3px; }
+  .modal .body { margin-top: 16px; }
+  label.field { display: block; margin-bottom: 14px; }
+  label.field .lab { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; letter-spacing: 0.03em; text-transform: uppercase; }
+  .input, textarea.input, select.input { width: 100%; font-family: inherit; font-size: 14.5px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none; transition: border-color .14s, box-shadow .14s; }
+  .input:focus, textarea.input:focus, select.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  textarea.input { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .form-error { color: var(--danger); font-size: 13px; margin: 4px 0 12px; display: none; }
+  .form-error.show { display: block; }
+  .modal-actions { display: flex; gap: 9px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  .modal-actions .spacer { flex: 1; }
+
+  .ex-group { margin-bottom: 20px; }
+  .ex-h { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 10px; }
+  .ex-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .snap-list { display: flex; flex-direction: column; gap: 8px; }
+  .snap-row { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 9px 12px; }
+  .snap-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .snap-label { font-weight: 600; font-size: 13.5px; }
+  .snap-time { color: var(--text-muted); font-size: 12px; }
+
+  .search-results { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; max-height: 52vh; overflow: auto; }
+  .sresult { text-align: left; width: 100%; display: block; background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 10px 13px; cursor: pointer; transition: border-color .14s; }
+  .sresult:hover { border-color: var(--accent); }
+  .sresult .sr-where { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
+  .sresult .sr-snip { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+  .sresult mark { background: var(--accent-weak); color: var(--text); border-radius: 3px; padding: 0 2px; }
+  .search-empty { color: var(--text-muted); font-size: 13.5px; padding: 12px 2px; }
+
+  .full-overlay { position: fixed; inset: 0; background: var(--bg); display: none; z-index: 80; }
+  .full-overlay.show { display: block; }
+  .editor-inner { display: flex; flex-direction: column; height: 100%; }
+  .editor-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .ed-title-input { flex: 1; font-family: var(--serif); font-size: 18px; font-weight: 600; color: var(--text); background: transparent; border: none; outline: none; padding: 5px 7px; border-radius: 7px; min-width: 0; }
+  .ed-title-input:hover { background: var(--surface-2); }
+  .ed-title-input:focus { background: var(--surface-2); box-shadow: 0 0 0 2px var(--accent); }
+  .ed-title-static { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ed-title-static .tt { font-family: var(--serif); font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ed-meta { font-size: 12px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .editor-scroll { flex: 1; overflow: auto; }
+  .editor-col { width: 100%; max-width: 720px; margin: 0 auto; padding: 30px 24px 170px; }
+  .ed-purpose { font-family: var(--serif); font-style: italic; color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 26px; padding: 4px 0 4px 15px; border-left: 2px solid var(--accent); }
+  .field-block { margin-bottom: 22px; }
+  .field-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .field-area { width: 100%; font-family: var(--serif); font-size: 16px; line-height: 1.7; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; outline: none; resize: none; overflow: hidden; min-height: 70px; transition: border-color .14s, box-shadow .14s; }
+  .field-area:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  .chapter-body { display: block; width: 100%; font-family: var(--serif); font-size: 17.5px; line-height: 1.8; color: var(--text); background: transparent; border: none; outline: none; resize: none; overflow: hidden; min-height: 340px; }
+
+  .overhead { border-bottom: 1px solid var(--border); background: var(--surface); }
+  .overhead-bar { display: flex; align-items: center; gap: 10px; padding: 10px 20px; flex-wrap: wrap; }
+  .oh-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+  .oh-select { font-family: inherit; font-size: 13.5px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; max-width: 360px; }
+  .oh-conflict { padding: 0 20px 11px; font-size: 12.5px; color: var(--text-muted); display: flex; gap: 7px; }
+  .oh-conflict b { color: var(--accent2); font-weight: 700; white-space: nowrap; }
+  .oh-conflict .ohc-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .overhead-panel { display: none; padding: 0 20px 15px; }
+  .overhead-panel.show { display: block; }
+  .oh-inner { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; max-height: 260px; overflow: auto; }
+  .cv-purpose { color: var(--text-muted); font-size: 13.5px; line-height: 1.5; margin-bottom: 12px; font-style: italic; font-family: var(--serif); }
+  .cv-field { margin-bottom: 11px; }
+  .cv-field:last-child { margin-bottom: 0; }
+  .cv-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+  .cv-val { white-space: pre-wrap; line-height: 1.6; font-size: 14.5px; color: var(--text); font-family: var(--serif); }
+  .oh-empty { color: var(--text-muted); font-style: italic; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+
+  #printRoot { display: none; }
+  @media print {
+    body.printing > *:not(#printRoot) { display: none !important; }
+    body.printing #printRoot { display: block; }
+    #printRoot { font-family: var(--serif); color: #000; }
+    #printRoot .pr-title { font-size: 24pt; text-align: center; margin: 0 0 26pt; }
+    #printRoot .pr-ch { font-size: 15pt; margin: 26pt 0 8pt; page-break-after: avoid; }
+    #printRoot p { font-size: 12pt; line-height: 1.6; margin: 0; text-indent: 1.6em; }
+    #printRoot p.first { text-indent: 0; }
+    #printRoot .pr-empty { font-style: italic; color: #666; text-indent: 0; }
+  }
+
+  /* Hide the floating Theme button & popover while a modal or full-screen editor is open */
+  body:has(.overlay.show) .tk-fab, body:has(.overlay.show) .tk-pop,
+  body:has(.full-overlay.show) .tk-fab, body:has(.full-overlay.show) .tk-pop { display: none !important; }
+
+  /* Safe-area padding for notched phones */
+  .head-inner { padding-left: max(22px, env(safe-area-inset-left)); padding-right: max(22px, env(safe-area-inset-right)); }
+
+  @media (max-width: 640px) {
+    .head-inner { padding: 11px 16px; gap: 10px; }
+    .wrap { padding: 0 16px max(96px, calc(72px + env(safe-area-inset-bottom))); }
+    .title-input { font-size: 21px; flex-basis: 100%; }
+    .head-actions { gap: 6px; }
+    .editor-col { padding: 24px 16px 180px; }
+
+    /* Comfortable tap targets */
+    button { padding: 9px 14px; }
+    .row-btn { padding: 9px 12px; font-size: 13px; }
+    button.icon { padding: 9px 11px; font-size: 16px; }
+    .reorder button { padding: 7px 11px; font-size: 14px; }
+    .sec-toggle { padding-top: 20px; padding-bottom: 20px; }
+
+    /* Keep iOS from zooming the page when a field is focused (needs >= 16px) */
+    .cinput, select.cinput, .input, textarea.input, select.input,
+    .content-title, .oh-select, .ed-title-input, input, select, textarea { font-size: 16px; }
+    .title-input { font-size: 21px; }
+
+    /* Periods: name on its own line, dates + controls flow below */
+    .p-name { flex-basis: 100%; }
+    .p-when { flex: 1 1 auto; }
+    .p-when input { width: auto; flex: 1 1 0; min-width: 0; }
+    .period-controls { margin-left: auto; }
+
+    /* Chapters: title on the top row, controls on a second row */
+    .item-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; row-gap: 10px; align-items: center; }
+    .item-row .num { grid-column: 1; grid-row: 1; }
+    .item-row .item-cell { grid-column: 2 / 4; grid-row: 1; }
+    .item-row .reorder { grid-column: 1; grid-row: 2; flex-direction: row; gap: 6px; }
+    .item-row [data-write] { grid-column: 2; grid-row: 2; justify-self: start; }
+    .item-row [data-del] { grid-column: 3; grid-row: 2; justify-self: end; }
+
+    /* Modals & overlays use the small screen better */
+    .overlay { padding: 18px 12px; }
+    .modal { padding: 20px 18px 22px; border-radius: 14px; }
+    .modal-actions { gap: 8px; }
+    .modal-actions button, .ex-actions button { flex: 1 1 auto; }
+
+    /* Editor bar wraps gracefully */
+    .editor-bar { flex-wrap: wrap; padding: 10px 14px; }
+  }
+
+  @media (max-width: 380px) {
+    .head-actions button { font-size: 12.5px; padding: 8px 10px; }
+  }
+
+  /* ===== start gate (book must be opened from a file) ===== */
+  .gate { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: none; align-items: center; justify-content: center; padding: 24px; }
+  .gate.show { display: flex; }
+  .gate-card { width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-lift); padding: 30px 26px 26px; }
+  .gate-card h1 { font-family: var(--serif); font-size: 31px; margin: 0 0 8px; letter-spacing: -.01em; font-weight: 600; }
+  .gate-card p { margin: 0 0 20px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .gate-btns { display: flex; flex-direction: column; gap: 10px; }
+  .gate-btns button { width: 100%; padding: 13px 16px; font-size: 15px; justify-content: center; }
+  .gate-note { margin-top: 16px; font-size: 13px; line-height: 1.55; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 11px 13px; display: none; }
+  .savestate { font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-soft); white-space: nowrap; }
+  .savestate.saved { color: var(--s0); background: var(--s0bg); border-color: transparent; }
+  .savestate.saving, .savestate.unsaved { color: var(--s1); background: var(--s1bg); border-color: transparent; }
+  .savestate.error { color: var(--s3); background: var(--s3bg); border-color: transparent; }
+  .savestate.ro { color: var(--s2); background: var(--s2bg); border-color: transparent; }
+
+  /* ============ containment: keep labels & fields inside their boxes ============ */
+  /* `1fr` means minmax(auto,1fr) and refuses to shrink below its content */
+  .item-row { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+  .plot-card { grid-template-columns: auto minmax(0, 1fr); }
+
+  /* flex children holding text or fields must be allowed to shrink */
+  .head-inner, .head-actions, .banner, .banner .grow, .nudge, .nudge .grow,
+  .section-head, .sec-toggle, .section-head h2, .head-controls, .hero-meta,
+  .period-row, .p-name, .p-when, .period-controls, .item-cell, .pc-main,
+  .snap-row, .snap-meta, .modal-head, .ex-actions, .editor-bar,
+  .ed-title-static, .ed-title-input, .ed-title-static .tt,
+  .overhead-bar, .oh-conflict, .oh-conflict .ohc-why, .comp-form { min-width: 0; }
+
+  /* no field may be wider than the space it sits in */
+  input, select, textarea, .cinput, .input, .content-title, .field-area,
+  .chapter-body, .oh-select, .title-input, .ed-title-input { max-width: 100%; }
+  .p-when input, .oh-select { min-width: 0; }
+
+  /* long words and pasted links wrap instead of forcing the box open */
+  .pc-title, .pc-purpose, .cv-val, .cv-label, .snap-label, .snap-time,
+  .sresult, .sr-where, .sr-snip, .banner .grow, .nudge .grow, .gate-card p,
+  .gate-note, .modal p, .sub, .hint, .item-sub, .modal-head h3, .hero-meta span,
+  .section-head h2, .oh-title, .cv-row { overflow-wrap: anywhere; word-break: break-word; }
+  textarea, .cinput, .field-area, .chapter-body, .content-title { overflow-wrap: break-word; }
+
+  /* buttons whose label can be long (e.g. a filename) must wrap, not spill */
+  .gate-btns button { white-space: normal; overflow-wrap: anywhere; }
+
+  /* card-shaped buttons hold prose: the base `button { white-space: nowrap }`
+     would otherwise stop their text ever wrapping */
+  .plot-card, .plot-card *, .sresult, .sresult * { white-space: normal; }
+  /* ...but the little pills stay on one line */
+  .chip, .num, .savestate { white-space: nowrap; }
+
+  /* last-resort guard: the page itself never scrolls sideways.
+     `clip` (not `hidden`) so the sticky header keeps working. */
+  html, body { max-width: 100%; }
+  body { overflow-x: clip; }
+
+  /* ===== inline plot part panel (opens under its card) ===== */
+  .plot-item { display: block; }
+  .plot-panel { display: none; background: var(--surface-2); border: 1px solid var(--border);
+    border-left: 3px solid var(--border); border-top: none; border-radius: 0 0 14px 14px;
+    padding: 4px 17px 16px; margin-top: -1px; }
+  .plot-item.open > .plot-panel { display: block; animation: ppIn .16s ease; }
+  .plot-item.open > .plot-card { border-radius: 14px 14px 0 0; box-shadow: none; transform: none; }
+  .plot-item.open > .plot-card:hover { transform: none; }
+  .plot-item.scene.open > .plot-card, .plot-item.scene > .plot-panel { border-left-color: var(--accent); }
+  .plot-item.sequel.open > .plot-card, .plot-item.sequel > .plot-panel { border-left-color: var(--accent2); }
+  .plot-item.scene.open > .plot-card { border-color: var(--accent); border-bottom-color: transparent; }
+  .plot-item.sequel.open > .plot-card { border-color: var(--accent2); border-bottom-color: transparent; }
+  .plot-item.scene > .plot-panel { border-color: var(--accent); border-left-color: var(--accent); }
+  .plot-item.sequel > .plot-panel { border-color: var(--accent2); border-left-color: var(--accent2); }
+  @keyframes ppIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .pp-purpose { font-family: var(--serif); font-style: italic; color: var(--text-muted); font-size: 14.5px;
+    line-height: 1.6; margin: 12px 0 20px; padding: 2px 0 2px 13px; border-left: 2px solid var(--border); }
+  .plot-panel .field-block { margin-bottom: 16px; }
+  .plot-panel .field-area { background: var(--surface); font-size: 15.5px; min-height: 62px; }
+  .pp-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pp-foot .pp-hint { font-size: 12px; color: var(--text-muted); }
+  .pc-caret { margin-left: auto; font-size: 12px; color: var(--text-muted); transition: transform .16s ease; flex-shrink: 0; }
+  .plot-item.open .pc-caret { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .plot-item.open > .plot-panel { animation: none; } .pc-caret { transition: none; } }
+  @media (max-width: 640px) { .plot-panel { padding: 4px 13px 14px; } }
+
+  /* ===== every place you can type gets its own surface, never the page colour ===== */
+  /* --field comes from the theme and is always offset from --bg, so this tracks any seed. */
+  .cinput, .content-title, .input, textarea.input, select.input,
+  .field-area, .oh-select, .chapter-body, .ed-title-input, .title-input,
+  .period-row input, .plot-panel .field-area {
+    background: var(--field);
+    color: var(--text);
+  }
+  .cinput:hover, .content-title:hover, .input:hover, .field-area:hover,
+  .chapter-body:hover, .oh-select:hover { background: var(--field-hover); }
+
+  /* fields that sit inside an already-inset row need to lift further to stay legible */
+  .item-row .content-title, .period-row input, .plot-panel .field-area,
+  .snap-row input, .modal .input, .modal textarea.input, .modal select.input { background: var(--card); }
+  .item-row .content-title:hover, .period-row input:hover,
+  .plot-panel .field-area:hover, .modal .input:hover { background: var(--field); }
+
+  /* faint edge so a field reads as a field even before you click it */
+  .title-input, .ed-title-input { border: 1px solid var(--line-soft); }
+  .title-input:focus, .ed-title-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+
+  /* the chapter writer becomes a visible sheet of paper on the page */
+  .chapter-body {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+    min-height: 58vh;
+  }
+  .chapter-body:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  @media (max-width: 640px) { .chapter-body { padding: 17px 16px; border-radius: 12px; } }
+
+  /* while the full-screen editor is open the page behind must not scroll too,
+     otherwise you get two scrollbars fighting each other */
+  html.editing, body.editing { overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <h1>Chronicle</h1>
+    <p>Your book lives in a file you keep. Open that file to write &mdash; nothing is stored in this browser, so closing this page leaves nothing behind.</p>
+    <div class="gate-btns" id="gateBtns"></div>
+    <div class="gate-note" id="gateNote"></div>
+    <input id="gateFile" type="file" accept=".chronicle,.json,application/json" class="sr-only" aria-hidden="true">
+  </div>
+</div>
+<header class="app">
+  <div class="head-inner">
+    <input id="appTitle" class="title-input" type="text" value="Untitled book" aria-label="Book title" spellcheck="false" autocomplete="off">
+    <div class="head-actions">
+      <button id="searchBtn" class="ghost">Search</button>
+      <button id="exportBtn" class="ghost">Export</button>
+      <button id="importBtn" class="ghost">Import</button>
+      <button id="closeBookBtn" class="ghost">Close</button>
+      <span id="saveState" class="savestate">No book open</span>
+      <input id="importFile" type="file" accept="application/json,.json" class="sr-only" aria-hidden="true">
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="banner" class="banner" role="alert">
+    <div class="grow"><b>Couldn't save.</b> <span id="bannerMsg">Your browser storage may be full or blocked. Your latest changes are only in this tab — export a backup now so you don't lose them.</span></div>
+    <button id="bannerExport" class="danger">Export now</button>
+  </div>
+  <div id="nudge" class="nudge" role="status">
+    <span class="grow">It's been a while since your last backup — exporting keeps your book safe across devices.</span>
+    <button id="nudgeExport" class="row-btn">Back up</button>
+    <button id="nudgeLater" class="link">Later</button>
+  </div>
+
+  <div class="hero">
+    <div class="hero-meta" id="heroMeta"></div>
+    <div class="hero-bar"><div class="hero-fill" id="heroFill"></div></div>
+  </div>
+
+  <section class="sec" data-sec="timeline">
+    <div class="section-head"><div class="sec-toggle" role="button" tabindex="0" aria-expanded="false"><h2><span class="caret">&#9662;</span>Timeline <span class="muted-tag">reference</span></h2></div>
+      <span class="head-controls"><button id="addPeriodBtn" class="row-btn">+ Add period</button></span></div>
+    <div class="sec-body"><div class="section-intro">Stretches of your story&rsquo;s time, for reference while you write. Type the from and to however you like.</div><div id="periodHost" class="period-list"></div></div>
+  </section>
+
+  <section class="sec" data-sec="components">
+    <div class="section-head"><div class="sec-toggle" role="button" tabindex="0" aria-expanded="false"><h2><span class="caret">&#9662;</span>Components</h2></div></div>
+    <div class="sec-body"><div id="componentsHost"></div></div>
+  </section>
+
+  <section class="sec" data-sec="plot">
+    <div class="section-head"><div class="sec-toggle" role="button" tabindex="0" aria-expanded="false"><h2><span class="caret">&#9662;</span>Plot <span class="muted-tag">overarching storyline</span><span class="head-count" id="plotCount"></span></h2></div></div>
+    <div class="sec-body"><div class="section-intro">The six beats of the arc — Scene beats drive the action, Sequel beats process it. Open one to fill its fields; that filled-in version is what each chapter expands.</div><div id="plotHost" class="plot-grid"></div></div>
+  </section>
+
+  <section class="sec" data-sec="chapters">
+    <div class="section-head"><div class="sec-toggle" role="button" tabindex="0" aria-expanded="false"><h2><span class="caret">&#9662;</span>Chapters<span class="head-count" id="chapterCount"></span></h2></div>
+      <span class="head-controls"><button id="addChapterBtn" class="row-btn">+ Add chapter</button></span></div>
+    <div class="sec-body"><div id="chapterHost" class="item-list"></div></div>
+  </section>
+</div>
+
+<div id="printRoot"></div>
+
+<div id="overlay" class="overlay">
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
+</div>
+
+<div id="editorOverlay" class="full-overlay" role="dialog" aria-modal="true" aria-label="Editor">
+  <div id="editorInner" class="editor-inner"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  function pathKey() { var p = (location.pathname || "") + (location.search || ""); var h = 5381; for (var i = 0; i < p.length; i++) h = (((h << 5) + h) ^ p.charCodeAt(i)) >>> 0; return "chronicle::" + h.toString(36); }
+  var STORAGE_KEY = pathKey();
+  var LEGACY_KEY = "chronicle.v1";
+  var SNAP_KEY = STORAGE_KEY + "::snap";
+  var MAX_SNAPS = 5;
+
+  var DEFAULT_PLOT = [
+    { title: "Exposition", purpose: "Show the character's normal world and the hidden problem inside it.", fields: ["Goal", "Conflict", "Disaster"] },
+    { title: "Inciting Incident", purpose: "Show the emotional fallout and the choice that launches the plot.", fields: ["Reaction", "Dilemma", "Decision"] },
+    { title: "Rising Action", purpose: "Push the character into a new arena where they adapt, escalate, and reveal more of themselves.", fields: ["Goal", "Conflict", "Disaster"] },
+    { title: "Climax Setup", purpose: "Force the character to face the deeper truth beneath the plot.", fields: ["Reaction", "Dilemma", "Decision"] },
+    { title: "Climax / Falling Action", purpose: "Confront the main conflict and make the character pay the price.", fields: ["Goal", "Conflict", "Disaster"] },
+    { title: "Resolution", purpose: "Show the new status quo and how the character has changed.", fields: ["Reaction", "Dilemma", "Decision"] }
+  ];
+  var FIELD_HINTS = { "Goal": "What is the character trying to achieve here?", "Conflict": "What stands in the way?", "Disaster": "How does it go wrong and raise the stakes?", "Reaction": "How do they feel and respond in the aftermath?", "Dilemma": "What hard choice are they now weighing?", "Decision": "What do they choose to do next?" };
+  var MASLOW = [
+    { key: "physiological", label: "Physiological \u2014 food, water, shelter, rest" },
+    { key: "safety", label: "Safety \u2014 security, stability, freedom from harm" },
+    { key: "belonging", label: "Love & belonging \u2014 connection, intimacy, acceptance" },
+    { key: "esteem", label: "Esteem \u2014 respect, recognition, achievement" },
+    { key: "selfActualization", label: "Self-actualization \u2014 purpose, growth, potential" }
+  ];
+  var SECTIONS = ["timeline", "components", "plot", "chapters"];
+
+  var state = {
+    version: 5, title: "Untitled book", theme: "light", lastExportAt: 0,
+    collapsed: { timeline: true, components: true, plot: true, chapters: true },
+    components: { mainCharacter: "", setting: "", conflictNeed: "", conflictWhy: "", theme: "" },
+    periods: [], plot: [], chapters: []
+  };
+
+  function genId() { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9); }
+  function now() { return Date.now(); }
+  function debounce(fn, ms) { var t; return function () { clearTimeout(t); var a = arguments, c = this; t = setTimeout(function () { fn.apply(c, a); }, ms); }; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
+  function wordCount(s) { s = (s || "").trim(); return s ? s.split(/\s+/).length : 0; }
+  function fmtNum(n) { try { return n.toLocaleString(); } catch (e) { return String(n); } }
+  function beatType(p) { var l = p && p.fields && p.fields[0] && p.fields[0].label; if (l === "Goal") return "scene"; if (l === "Reaction") return "sequel"; return ""; }
+
+  function seedPlot() { if (state.plot && state.plot.length) return; state.plot = DEFAULT_PLOT.map(function (p) { return { id: genId(), title: p.title, purpose: p.purpose, fields: p.fields.map(function (l) { return { label: l, value: "" }; }), createdAt: now(), updatedAt: now() }; }); }
+  function normPlotPart(p) { p = p || {}; var fields = Array.isArray(p.fields) ? p.fields.map(function (f) { f = f || {}; return { label: String(f.label || "Notes"), value: String(f.value || "") }; }) : []; if (!fields.length) fields = [{ label: "Notes", value: String(p.body || "") }]; return { id: p.id || genId(), title: String(p.title || "Untitled part"), purpose: String(p.purpose || ""), fields: fields, createdAt: p.createdAt || now(), updatedAt: p.updatedAt || now() }; }
+  function normChapter(c) { c = c || {}; return { id: c.id || genId(), title: String(c.title || ""), body: String(c.body || ""), plotId: c.plotId || null, createdAt: c.createdAt || now(), updatedAt: c.updatedAt || now() }; }
+  function normPeriod(p) { p = p || {}; return { id: p.id || genId(), name: String(p.name || ""), from: String(p.from || ""), to: String(p.to || ""), createdAt: p.createdAt || now(), updatedAt: p.updatedAt || now() }; }
+  function eraToPeriod(e) { e = e || {}; var ep = function (y, lab) { y = (y === null || y === undefined || y === "") ? "" : String(y); return y && lab ? (y + " " + lab) : y; }; return normPeriod({ name: e.title, from: ep(e.startYear, e.startEpoch), to: ep(e.endYear, e.endEpoch) }); }
+  function isMaslowKey(k) { for (var i = 0; i < MASLOW.length; i++) if (MASLOW[i].key === k) return true; return false; }
+  function needLabel(k) { for (var i = 0; i < MASLOW.length; i++) if (MASLOW[i].key === k) return MASLOW[i].label; return ""; }
+  function normComponents(c) { c = c || {}; return { mainCharacter: String(c.mainCharacter || ""), setting: String(c.setting || ""), conflictNeed: isMaslowKey(c.conflictNeed) ? c.conflictNeed : "", conflictWhy: String(c.conflictWhy || ""), theme: String(c.theme || "") }; }
+
+  function plotById(id) { for (var i = 0; i < state.plot.length; i++) if (state.plot[i].id === id) return state.plot[i]; return null; }
+  function plotIndex(id) { for (var i = 0; i < state.plot.length; i++) if (state.plot[i].id === id) return i; return -1; }
+  function chapterById(id) { for (var i = 0; i < state.chapters.length; i++) if (state.chapters[i].id === id) return state.chapters[i]; return null; }
+  function chapterIndex(id) { for (var i = 0; i < state.chapters.length; i++) if (state.chapters[i].id === id) return i; return -1; }
+  function periodById(id) { for (var i = 0; i < state.periods.length; i++) if (state.periods[i].id === id) return state.periods[i]; return null; }
+  function periodIndex(id) { for (var i = 0; i < state.periods.length; i++) if (state.periods[i].id === id) return i; return -1; }
+
+  var lastAutoSnap = 0, dirtySinceExport = false, snoozeUntil = 0, expandedPlot = null;
+  var FS_API = !!(window.showSaveFilePicker && window.showOpenFilePicker);
+  var TOP_LEVEL = (function () { try { return window.self === window.top; } catch (e) { return false; } })();
+  var FS_OK = FS_API && TOP_LEVEL;   /* embedded previews block file pickers outright */
+  function pickerBlocked(e) { return !!(e && (e.name === "SecurityError" || e.name === "NotAllowedError")); }
+  function enterFallback(msg) { FS_OK = false; buildGate(); gateNote(msg); }
+  var fileHandle = null, fileName = "", fallbackMode = false;
+  var dirty = false, saving = false, saveQueued = false, bookOpen = false, snapMem = [];
+  function freshState() { return { version: 5, title: "Untitled book", theme: (state && state.theme) || "light", lastExportAt: now(), collapsed: { timeline: true, components: true, plot: true, chapters: true }, components: { mainCharacter: "", setting: "", conflictNeed: "", conflictWhy: "", theme: "" }, periods: [], plot: [], chapters: [] }; }
+  function showBanner(msg) { if (msg) document.getElementById("bannerMsg").textContent = msg; document.getElementById("banner").classList.add("show"); }
+  function hideBanner() { document.getElementById("banner").classList.remove("show"); }
+  /* ---------- save status ---------- */
+  function setStatus(kind, detail) {
+    var el = document.getElementById("saveState"); if (!el) return;
+    var map = { none: "No book open", saved: "Saved", saving: "Saving\u2026", unsaved: "Unsaved\u2026", error: "Save failed", ro: "Export to save" };
+    el.textContent = map[kind] || kind;
+    el.className = "savestate " + kind;
+    el.title = detail || (kind === "saved" && fileName ? "Written to " + fileName : "");
+  }
+
+  /* ---------- save(): every edit marks dirty and schedules a write ---------- */
+  function save() {
+    if (!bookOpen) return;
+    dirty = true; dirtySinceExport = true;
+    if (now() - lastAutoSnap > 5 * 60 * 1000) { lastAutoSnap = now(); takeSnapshot("autosave"); }
+    setStatus(fallbackMode ? "ro" : "unsaved");
+    if (!fallbackMode) scheduleFlush();
+    checkNudge();
+  }
+  var scheduleFlush = debounce(function () { flushSave(); }, 500);
+
+  /* ---------- the actual write, straight back into your file ---------- */
+  function flushSave() {
+    if (!bookOpen || !dirty) return Promise.resolve(true);
+    if (fallbackMode || !fileHandle) { setStatus("ro", "This browser can't write files directly \u2014 use Export to save a copy."); return Promise.resolve(false); }
+    if (saving) { saveQueued = true; return Promise.resolve(false); }
+    saving = true; setStatus("saving");
+    var json;
+    try { json = JSON.stringify(state); }
+    catch (e) { saving = false; setStatus("error", e.message); showBanner("Your book couldn't be prepared for saving (" + e.message + ")."); return Promise.resolve(false); }
+    return fileHandle.createWritable().then(function (w) {
+      return Promise.resolve(w.write(json)).then(function () { return w.close(); });
+    }).then(function () {
+      dirty = false; saving = false; setStatus("saved"); hideBanner();
+      if (saveQueued) { saveQueued = false; if (dirty) flushSave(); }
+      return true;
+    })["catch"](function (e) {
+      saving = false; setStatus("error", (e && (e.message || e.name)) || "unknown");
+      showBanner("Couldn't write to your book file (" + ((e && (e.message || e.name)) || "unknown") + "). Use Export to save a copy right now.");
+      return false;
+    });
+  }
+
+  /* ---------- remember WHICH file (a reference only, never the book) ---------- */
+  function idbReq(fn) {
+    return new Promise(function (res) {
+      var r; try { r = indexedDB.open("chronicle-fs", 1); } catch (e) { return res(null); }
+      r.onupgradeneeded = function () { try { r.result.createObjectStore("h"); } catch (e) { } };
+      r.onsuccess = function () { try { fn(r.result, res); } catch (e) { res(null); } };
+      r.onerror = function () { res(null); };
+    });
+  }
+  function idbPut(k, v) { return idbReq(function (db, res) { var t = db.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; }); }
+  function idbGet(k) { return idbReq(function (db, res) { var t = db.transaction("h", "readonly"), q = t.objectStore("h").get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }
+
+  /* ---------- the start gate ---------- */
+  function gateNote(m) { var n = document.getElementById("gateNote"); if (n) { n.textContent = m || ""; n.style.display = m ? "block" : "none"; } }
+  function showGate() { document.getElementById("gate").classList.add("show"); }
+  function hideGate() { document.getElementById("gate").classList.remove("show"); }
+  var PICKER_TYPES = [{ description: "Chronicle book", accept: { "application/json": [".chronicle", ".json"] } }];
+
+  function ensurePerm(h, mode) {
+    if (!h || !h.queryPermission) return Promise.resolve(true);
+    return h.queryPermission({ mode: mode }).then(function (p) {
+      if (p === "granted") return true;
+      if (!h.requestPermission) return false;
+      return h.requestPermission({ mode: mode }).then(function (p2) { return p2 === "granted"; });
+    })["catch"](function () { return false; });
+  }
+  function adoptHandle(h) { fileHandle = h; fileName = (h && h.name) || "book.chronicle"; idbPut("lastHandle", h); idbPut("lastName", fileName); }
+
+  function openBookFromHandle(h) {
+    return ensurePerm(h, "readwrite").then(function (ok) {
+      if (!ok) { gateNote("Permission for that file wasn\u2019t granted, so it couldn\u2019t be opened."); return false; }
+      return h.getFile().then(function (f) { return f.text(); }).then(function (txt) {
+        var parsed; try { parsed = JSON.parse(txt); } catch (e) { gateNote("That file isn\u2019t a readable Chronicle book."); return false; }
+        state = freshState(); mergeLoaded(parsed); seedPlot();
+        adoptHandle(h); bookOpen = true; fallbackMode = false; dirty = false; snapMem = [];
+        applyTheme(); render(); hideGate(); setStatus("saved");
+        return true;
+      });
+    })["catch"](function (e) { gateNote("Couldn\u2019t open that file (" + ((e && (e.message || e.name)) || "unknown") + ")."); return false; });
+  }
+
+  function newBook() {
+    window.showSaveFilePicker({ suggestedName: "My book.chronicle", types: PICKER_TYPES }).then(function (h) {
+      state = freshState(); seedPlot();
+      adoptHandle(h); bookOpen = true; fallbackMode = false; snapMem = []; dirty = true;
+      applyTheme(); render(); hideGate();
+      return flushSave();
+    })["catch"](function (e) {
+      if (e && e.name === "AbortError") return;
+      if (pickerBlocked(e)) { enterFallback("This window isn\u2019t allowed to create files. Download Chronicle.html and open it directly in Chrome or Edge for true in-place saving \u2014 or start a book here and use Export to save a copy."); return; }
+      gateNote("Couldn\u2019t create that file (" + ((e && (e.message || e.name)) || "unknown") + ").");
+    });
+  }
+  function openBook() {
+    window.showOpenFilePicker({ types: PICKER_TYPES, multiple: false }).then(function (list) {
+      if (list && list[0]) return openBookFromHandle(list[0]);
+    })["catch"](function (e) {
+      if (e && e.name === "AbortError") return;
+      if (pickerBlocked(e)) { enterFallback("This window isn\u2019t allowed to open files that way. Use the button above to pick your book file, or open Chronicle.html directly in Chrome or Edge for in-place saving."); return; }
+      gateNote("Couldn\u2019t open that file.");
+    });
+  }
+  function closeBook() {
+    var go = function () {
+      bookOpen = false; fileHandle = null; fileName = ""; dirty = false; snapMem = [];
+      state = freshState(); seedPlot(); render(); setStatus("none"); buildGate(); showGate();
+    };
+    if (dirty && !fallbackMode) flushSave().then(go); else go();
+  }
+
+  function buildGate() {
+    var box = document.getElementById("gateBtns"); if (!box) return;
+    box.innerHTML = ""; gateNote("");
+    var mk = function (label, cls, fn) { var b = document.createElement("button"); b.className = cls; b.textContent = label; b.addEventListener("click", fn); box.appendChild(b); return b; };
+    if (FS_OK) {
+      idbGet("lastName").then(function (nm) {
+        if (nm) mk("Reopen \u201C" + nm + "\u201D", "primary", function () {
+          idbGet("lastHandle").then(function (h) { if (!h) { gateNote("That file link is no longer available \u2014 use Open book."); return; } openBookFromHandle(h); });
+        });
+        mk("Open book\u2026", nm ? "ghost" : "primary", openBook);
+        mk("New book\u2026", "ghost", newBook);
+      });
+    } else {
+      mk("Open a book file\u2026", "primary", function () { document.getElementById("gateFile").click(); });
+      mk("Start a new book", "ghost", function () {
+        state = freshState(); seedPlot(); fallbackMode = true; bookOpen = true; snapMem = []; dirty = false;
+        applyTheme(); render(); hideGate(); setStatus("ro");
+      });
+      gateNote(TOP_LEVEL
+        ? "This browser can\u2019t write files directly, so Chronicle can\u2019t save back into the same file \u2014 use Export to download a copy. Chrome or Edge on a computer gives you true in-place saving."
+        : "This preview window isn\u2019t allowed to create or write files. Download Chronicle.html and open it directly in Chrome or Edge for true in-place saving. You can still write here \u2014 use Export to download a copy.");
+    }
+  }
+  function mergeLoaded(parsed) {
+    if (!parsed || typeof parsed !== "object") return;
+    state.theme = parsed.theme === "dark" ? "dark" : "light";
+    state.lastExportAt = typeof parsed.lastExportAt === "number" ? parsed.lastExportAt : 0;
+    state.title = typeof parsed.title === "string" ? parsed.title : state.title;
+    state.components = normComponents(parsed.components);
+    state.periods = Array.isArray(parsed.periods) ? parsed.periods.map(normPeriod) : (Array.isArray(parsed.eras) ? parsed.eras.map(eraToPeriod) : []);
+    state.plot = Array.isArray(parsed.plot) ? parsed.plot.map(normPlotPart) : [];
+    if (Array.isArray(parsed.chapters)) { state.chapters = parsed.chapters.map(normChapter); }
+    else if (Array.isArray(parsed.books)) { state.chapters = []; parsed.books.forEach(function (b) { (Array.isArray(b.toc) ? b.toc : []).forEach(function (c) { state.chapters.push(normChapter({ title: (c && c.title) || (b && b.title) || "", body: c && c.body })); }); }); if ((!parsed.title || !parsed.title.trim()) && parsed.books[0] && parsed.books[0].title) state.title = parsed.books[0].title; }
+    else { state.chapters = []; }
+    seedPlot();
+    state.chapters.forEach(function (c) { if (c.plotId && !plotById(c.plotId)) c.plotId = null; });
+    var col = { timeline: true, components: true, plot: true, chapters: true };
+    if (parsed.collapsed && typeof parsed.collapsed === "object") { SECTIONS.forEach(function (k) { if (typeof parsed.collapsed[k] === "boolean") col[k] = parsed.collapsed[k]; }); }
+    else if (typeof parsed.tlCollapsed === "boolean") { col.timeline = parsed.tlCollapsed; }
+    state.collapsed = col;
+  }
+
+  function loadSnaps() { return snapMem; }
+  function writeSnaps(arr) { snapMem = arr; }
+  function takeSnapshot(label) { try { var arr = loadSnaps(); arr.unshift({ t: now(), label: label || "snapshot", data: JSON.stringify(state) }); if (arr.length > MAX_SNAPS) arr = arr.slice(0, MAX_SNAPS); writeSnaps(arr); } catch (e) { } }
+  function restoreSnapshot(idx) { var arr = loadSnaps(); if (!arr[idx]) return; var parsed; try { parsed = JSON.parse(arr[idx].data); } catch (e) { alert("That snapshot couldn't be read."); return; } takeSnapshot("before restore"); mergeLoaded(parsed); applyTheme(); save(); render(); }
+
+  function fmtTime(t) { try { return new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return new Date(t).toLocaleString(); } }
+  function bookWords() { var n = 0; state.chapters.forEach(function (c) { n += wordCount(c.body); }); return n; }
+  function plotFilled() { var f = 0, t = 0; state.plot.forEach(function (p) { p.fields.forEach(function (x) { t++; if (x.value && x.value.trim()) f++; }); }); return { filled: f, total: t }; }
+
+  function render() {
+    document.getElementById("appTitle").value = state.title;
+    document.title = (state.title && state.title.trim()) ? state.title : "Chronicle";
+    renderPeriods(); renderComponents(); renderPlot(); renderChapters(); renderCounts(); applyCollapsed();
+  }
+  function renderCounts() {
+    var pf = plotFilled(), w = bookWords(), ch = state.chapters.length;
+    document.getElementById("plotCount").textContent = pf.filled + " of " + pf.total + " filled";
+    document.getElementById("chapterCount").textContent = ch ? (ch + (ch === 1 ? " chapter" : " chapters") + " \u00B7 " + fmtNum(w) + (w === 1 ? " word" : " words")) : "";
+    var hm = document.getElementById("heroMeta");
+    if (hm) hm.innerHTML = '<span><b>' + pf.filled + '</b> of ' + pf.total + ' beats</span><span class="dot">\u00B7</span><span><b>' + fmtNum(ch) + '</b> ' + (ch === 1 ? "chapter" : "chapters") + '</span><span class="dot">\u00B7</span><span><b>' + fmtNum(w) + '</b> ' + (w === 1 ? "word" : "words") + '</span>';
+    var hf = document.getElementById("heroFill");
+    if (hf) hf.style.width = (pf.total ? Math.round(pf.filled / pf.total * 100) : 0) + "%";
+  }
+
+  function renderPeriods() {
+    var host = document.getElementById("periodHost");
+    if (state.periods.length === 0) { host.innerHTML = '<div class="empty">No periods yet. <b>+ Add period</b> to mark a stretch of your story\u2019s time.</div>'; return; }
+    host.innerHTML = state.periods.map(function (p, i) {
+      var up = i === 0 ? " disabled" : "", down = i === state.periods.length - 1 ? " disabled" : "";
+      return '<div class="period-row" data-perid="' + p.id + '">' +
+        '<input class="content-title p-name" data-pf="name" type="text" value="' + esc(p.name) + '" placeholder="Period name\u2026" aria-label="Period name">' +
+        '<span class="p-when"><input class="content-title" data-pf="from" type="text" value="' + esc(p.from) + '" placeholder="From\u2026" aria-label="From"><span class="to-arrow">\u2192</span><input class="content-title" data-pf="to" type="text" value="' + esc(p.to) + '" placeholder="To\u2026" aria-label="To"></span>' +
+        '<span class="period-controls"><span class="reorder"><button data-up' + up + ' aria-label="Move up">\u2191</button><button data-down' + down + ' aria-label="Move down">\u2193</button></span><button class="row-btn danger" data-del aria-label="Delete period">\u2715</button></span>' +
+      '</div>';
+    }).join("");
+    wirePeriods();
+  }
+  function wirePeriods() {
+    var host = document.getElementById("periodHost"), rows = host.querySelectorAll(".period-row");
+    for (var i = 0; i < rows.length; i++) (function (row) {
+      var pid = row.getAttribute("data-perid"), inputs = row.querySelectorAll("[data-pf]");
+      for (var j = 0; j < inputs.length; j++) (function (inp) { inp.addEventListener("input", function () { var p = periodById(pid); if (!p) return; p[inp.getAttribute("data-pf")] = inp.value; p.updatedAt = now(); save(); }); })(inputs[j]);
+      var up = row.querySelector("[data-up]"), down = row.querySelector("[data-down]");
+      if (up && !up.disabled) up.addEventListener("click", function () { var k = periodIndex(pid); if (k > 0) { var t = state.periods[k - 1]; state.periods[k - 1] = state.periods[k]; state.periods[k] = t; save(); render(); } });
+      if (down && !down.disabled) down.addEventListener("click", function () { var k = periodIndex(pid); if (k >= 0 && k < state.periods.length - 1) { var t = state.periods[k + 1]; state.periods[k + 1] = state.periods[k]; state.periods[k] = t; save(); render(); } });
+      row.querySelector("[data-del]").addEventListener("click", function () { var p = periodById(pid); if (!p) return; var has = (p.name && p.name.trim()) || (p.from && p.from.trim()) || (p.to && p.to.trim()); if (has && !confirm("Delete this period?")) return; takeSnapshot("before deleting a period"); state.periods = state.periods.filter(function (x) { return x.id !== pid; }); save(); render(); });
+    })(rows[i]);
+  }
+
+  function maslowOptions(sel) { return '<option value="">\u2014 pick the unmet need \u2014</option>' + MASLOW.map(function (m) { return '<option value="' + m.key + '"' + (m.key === sel ? " selected" : "") + ">" + esc(m.label) + "</option>"; }).join(""); }
+  function compField(label, key, ph) { return '<label class="cfield"><span class="clab">' + esc(label) + '</span><textarea class="cinput" data-k="' + key + '" placeholder="' + esc(ph) + '">' + esc(state.components[key] || "") + '</textarea></label>'; }
+  function renderComponents() {
+    var host = document.getElementById("componentsHost");
+    host.innerHTML = '<div class="comp-form">' + compField("Main character", "mainCharacter", "Who is this story about?") + compField("Setting", "setting", "Where and when does it take place?") +
+      '<div class="cfield"><span class="clab">Conflict <span class="chint">\u2014 the unmet need driving the story</span></span><select class="cinput cselect" data-k="conflictNeed" aria-label="Unmet need">' + maslowOptions(state.components.conflictNeed) + '</select><textarea class="cinput" data-k="conflictWhy" placeholder="Why isn\u2019t this need being met?">' + esc(state.components.conflictWhy || "") + '</textarea></div>' +
+      compField("Theme", "theme", "What is the story really about?") + '</div>';
+    var els = host.querySelectorAll("[data-k]");
+    for (var i = 0; i < els.length; i++) (function (el) { var k = el.getAttribute("data-k"), ev = el.tagName === "SELECT" ? "change" : "input"; el.addEventListener(ev, function () { state.components[k] = el.value; save(); if (el.tagName === "TEXTAREA") autoGrow(el, 46); }); })(els[i]);
+  }
+
+  function chaptersForPlot(pid) { var out = []; for (var i = 0; i < state.chapters.length; i++) if (state.chapters[i].plotId === pid) out.push(i + 1); return out; }
+  function renderPlot() {
+    var host = document.getElementById("plotHost");
+    host.innerHTML = state.plot.map(function (p, i) {
+      var filled = 0; p.fields.forEach(function (f) { if (f.value && f.value.trim()) filled++; });
+      var total = p.fields.length, type = beatType(p), chs = chaptersForPlot(p.id);
+      var pips = p.fields.map(function (f) { return '<span class="pip' + ((f.value && f.value.trim()) ? " filled" : "") + '"></span>'; }).join("");
+      var typeLabel = type === "scene" ? "Scene" : (type === "sequel" ? "Sequel" : "");
+      var expand = chs.length ? '<span class="pc-expand">Expanded by ' + chs.map(function (n) { return "Ch " + n; }).join(", ") + '</span>' : "";
+      var open = expandedPlot === p.id;
+      return '<div class="plot-item ' + type + (open ? " open" : "") + '" data-item="' + p.id + '">' +
+        '<button class="plot-card ' + type + '" data-pid="' + p.id + '" aria-expanded="' + (open ? "true" : "false") + '"><span class="num">' + (i + 1) + '</span><span class="pc-main"><span class="pc-title">' + esc(p.title) + '</span><span class="pc-purpose">' + esc(p.purpose) + '</span><span class="pc-foot">' + (typeLabel ? '<span class="pc-type">' + typeLabel + '</span>' : "") + '<span class="pips" aria-label="' + filled + ' of ' + total + ' filled">' + pips + '</span><span class="pc-count">' + filled + '/' + total + '</span>' + expand + '<span class="pc-caret" aria-hidden="true">\u25BE</span></span></span></button>' +
+        '<div class="plot-panel">' + (open ? plotPanelHtml(p) : "") + '</div>' +
+      '</div>';
+    }).join("");
+    var cards = host.querySelectorAll(".plot-card");
+    for (var i = 0; i < cards.length; i++) (function (card) {
+      card.addEventListener("click", function () { togglePlot(card.getAttribute("data-pid")); });
+    })(cards[i]);
+    if (expandedPlot) wirePlotPanel(plotById(expandedPlot));
+  }
+
+  /* ---------- the inline panel: same fields, shown under the card ---------- */
+  function plotPanelHtml(p) {
+    var fields = p.fields.map(function (f, i) {
+      return '<div class="field-block"><div class="field-label">' + esc(f.label) + '</div><textarea class="field-area" data-fi="' + i + '" placeholder="' + esc(FIELD_HINTS[f.label] || "") + '"></textarea></div>';
+    }).join("");
+    return (p.purpose ? '<div class="pp-purpose">' + esc(p.purpose) + '</div>' : "") + fields +
+      '<div class="pp-foot"><button class="row-btn" data-collapse>Done \u25B4</button><span class="pp-hint">Saves as you type</span></div>';
+  }
+  function wirePlotPanel(p) {
+    if (!p) return;
+    var item = document.querySelector('.plot-item[data-item="' + p.id + '"]');
+    if (!item) return;
+    var areas = item.querySelectorAll(".field-area");
+    for (var i = 0; i < areas.length; i++) (function (area) {
+      var fi = parseInt(area.getAttribute("data-fi"), 10);
+      area.value = (p.fields[fi] && p.fields[fi].value) || "";      /* set as value, never as markup */
+      area.addEventListener("input", function () {
+        var part = plotById(p.id); if (!part || !part.fields[fi]) return;
+        part.fields[fi].value = area.value; part.updatedAt = now();
+        autoGrow(area, 62); refreshPlotMeta(part); save();
+      });
+    })(areas[i]);
+    var done = item.querySelector("[data-collapse]");
+    if (done) done.addEventListener("click", function () { togglePlot(p.id); });
+    requestAnimationFrame(function () { for (var k = 0; k < areas.length; k++) autoGrow(areas[k], 62); });
+  }
+  /* update pips/counts in place so typing never rebuilds (and never loses focus) */
+  function refreshPlotMeta(p) {
+    var card = document.querySelector('.plot-card[data-pid="' + p.id + '"]');
+    if (card) {
+      var filled = 0; p.fields.forEach(function (f) { if (f.value && f.value.trim()) filled++; });
+      var pips = card.querySelectorAll(".pip");
+      for (var i = 0; i < p.fields.length; i++) if (pips[i]) pips[i].classList.toggle("filled", !!(p.fields[i].value && p.fields[i].value.trim()));
+      var cnt = card.querySelector(".pc-count"); if (cnt) cnt.textContent = filled + "/" + p.fields.length;
+      var pw = card.querySelector(".pips"); if (pw) pw.setAttribute("aria-label", filled + " of " + p.fields.length + " filled");
+    }
+    renderCounts();
+  }
+  function togglePlot(pid) {
+    expandedPlot = (expandedPlot === pid) ? null : pid;
+    renderPlot();
+    if (expandedPlot) {
+      var item = document.querySelector('.plot-item[data-item="' + expandedPlot + '"]');
+      if (item) {
+        var first = item.querySelector(".field-area");
+        requestAnimationFrame(function () {
+          var top = item.getBoundingClientRect().top;
+          if (top < 60 || top > window.innerHeight - 140) item.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (first) first.focus({ preventScroll: true });
+        });
+      }
+    }
+  }
+
+  function renderChapters() {
+    var host = document.getElementById("chapterHost");
+    if (state.chapters.length === 0) { host.innerHTML = '<div class="empty">No chapters yet. Fill the plot above, then <b>+ Add chapter</b> to start expanding it.</div>'; return; }
+    host.innerHTML = state.chapters.map(function (c, i) {
+      var up = i === 0 ? " disabled" : "", down = i === state.chapters.length - 1 ? " disabled" : "";
+      var w = wordCount(c.body), wc = fmtNum(w) + (w === 1 ? " word" : " words");
+      var linkType = c.plotId ? beatType(plotById(c.plotId)) : "";
+      var link = c.plotId ? '<span class="linked">Expands Part ' + (plotIndex(c.plotId) + 1) + ' \u00B7 ' + esc(plotById(c.plotId).title) + '</span> \u00B7 ' : "";
+      return '<div class="item-row ' + linkType + '" data-cid="' + c.id + '"><span class="num">' + (i + 1) + '</span><span class="item-cell"><input class="content-title" type="text" value="' + esc(c.title) + '" placeholder="Chapter title\u2026" aria-label="Chapter title"><span class="row-sub">' + link + wc + '</span></span><div class="reorder"><button data-up' + up + ' aria-label="Move up">\u2191</button><button data-down' + down + ' aria-label="Move down">\u2193</button></div><button class="row-btn" data-write>Write \u2192</button><button class="row-btn danger" data-del aria-label="Delete chapter">\u2715</button></div>';
+    }).join("");
+    wireChapters();
+  }
+  function wireChapters() {
+    var host = document.getElementById("chapterHost"), rows = host.querySelectorAll(".item-row");
+    for (var i = 0; i < rows.length; i++) (function (row) {
+      var cid = row.getAttribute("data-cid"), titleInput = row.querySelector(".content-title");
+      titleInput.addEventListener("input", function () { var c = chapterById(cid); if (!c) return; c.title = titleInput.value; c.updatedAt = now(); save(); });
+      var up = row.querySelector("[data-up]"), down = row.querySelector("[data-down]");
+      if (up && !up.disabled) up.addEventListener("click", function () { var j = chapterIndex(cid); if (j > 0) { var t = state.chapters[j - 1]; state.chapters[j - 1] = state.chapters[j]; state.chapters[j] = t; save(); render(); } });
+      if (down && !down.disabled) down.addEventListener("click", function () { var j = chapterIndex(cid); if (j >= 0 && j < state.chapters.length - 1) { var t = state.chapters[j + 1]; state.chapters[j + 1] = state.chapters[j]; state.chapters[j] = t; save(); render(); } });
+      row.querySelector("[data-write]").addEventListener("click", function () { var c = chapterById(cid); if (c) openChapterEditor(c); });
+      row.querySelector("[data-del]").addEventListener("click", function () { var c = chapterById(cid); if (!c) return; var has = (c.title && c.title.trim()) || (c.body && c.body.trim()); if (has && !confirm("Delete this chapter and its writing? You can recover it from a snapshot under Export \u203A Recover.")) return; takeSnapshot("before deleting a chapter"); state.chapters = state.chapters.filter(function (x) { return x.id !== cid; }); save(); render(); });
+    })(rows[i]);
+  }
+
+  function applyCollapsed() { var secs = document.querySelectorAll(".sec"); for (var i = 0; i < secs.length; i++) { var k = secs[i].getAttribute("data-sec"), open = !state.collapsed[k]; secs[i].classList.toggle("collapsed", !open); var tog = secs[i].querySelector(".sec-toggle"); if (tog) tog.setAttribute("aria-expanded", open ? "true" : "false"); } }
+  function growTextareas(scope) { var ts = scope.querySelectorAll("textarea"); for (var i = 0; i < ts.length; i++) autoGrow(ts[i], 46); }
+  function toggleSection(key, sec) { state.collapsed[key] = !state.collapsed[key]; save(); applyCollapsed(); if (!state.collapsed[key]) growTextareas(sec); }
+  function wireSections() {
+    var secs = document.querySelectorAll(".sec");
+    for (var i = 0; i < secs.length; i++) (function (sec) {
+      var key = sec.getAttribute("data-sec"), tog = sec.querySelector(".sec-toggle");
+      tog.addEventListener("click", function () { toggleSection(key, sec); });
+      tog.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); toggleSection(key, sec); } });
+    })(secs[i]);
+  }
+
+  var overlay = document.getElementById("overlay"), modal = document.getElementById("modal");
+  function setModal(html) { modal.innerHTML = html; overlay.classList.add("show"); }
+  function openModal(html) { setModal(html); var f = modal.querySelector("[data-autofocus]"); if (f) setTimeout(function () { f.focus(); }, 30); }
+  function closeModal() { overlay.classList.remove("show"); modal.innerHTML = ""; }
+  overlay.addEventListener("mousedown", function (e) { if (e.target === overlay) closeModal(); });
+  function wireClose() { var b = modal.querySelectorAll("[data-close]"); for (var i = 0; i < b.length; i++) b[i].addEventListener("click", closeModal); }
+
+  var editorOverlay = document.getElementById("editorOverlay"), editorInner = document.getElementById("editorInner"), editorCtx = { kind: null, id: null };
+  var saveEditorDeb = debounce(function () { save(); setSaved("Saved"); }, 250);
+  function setSaved(t) { var el = document.getElementById("edSaved"); if (el) el.textContent = t; }
+  var frozenAt = 0;
+  function freezePage(on) {
+    var h = document.documentElement, b = document.body;
+    if (on) {
+      frozenAt = window.pageYOffset || h.scrollTop || 0;
+      h.classList.add("editing"); b.classList.add("editing");
+    } else {
+      h.classList.remove("editing"); b.classList.remove("editing");
+      var y = frozenAt;
+      window.scrollTo(0, y);
+      requestAnimationFrame(function () { window.scrollTo(0, y); });  /* after re-render settles */
+    }
+  }
+  function scrollParentOf(el) {
+    var n = el && el.parentElement;
+    while (n && n !== document.body) {
+      var o = getComputedStyle(n).overflowY;
+      if (o === "auto" || o === "scroll") return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+  function autoGrow(el, min) {
+    if (!el) return;
+    min = min || 60;
+    var border = el.offsetHeight - el.clientHeight; if (border < 0) border = 0;
+    /* Growing: the box is already too short, so size straight up. No collapse means
+       the scroll container is never clamped and the view never jumps. */
+    if (el.scrollHeight > el.clientHeight) {
+      el.style.height = Math.max(el.scrollHeight + border, min) + "px";
+      return;
+    }
+    /* Shrinking (text deleted, or replaced by a spell-checker): we have to remeasure
+       from zero, which briefly shortens the page - hold the scroll position across it. */
+    var sc = scrollParentOf(el);
+    var keep = sc ? sc.scrollTop : (window.pageYOffset || document.documentElement.scrollTop || 0);
+    el.style.height = "auto";
+    var h = Math.max(el.scrollHeight + border, min);
+    el.style.height = h + "px";
+    if (sc) { if (sc.scrollTop !== keep) sc.scrollTop = keep; }
+    else if ((window.pageYOffset || document.documentElement.scrollTop || 0) !== keep) window.scrollTo(0, keep);
+  }
+  function leaveEditor() { editorOverlay.classList.remove("show"); editorInner.innerHTML = ""; editorCtx = { kind: null, id: null }; render(); freezePage(false); }
+  function renderCompleted(part) { if (!part) return '<div class="oh-empty">Pick a plot part above to see its completed version here.</div>'; var rows = part.fields.map(function (f) { var v = (f.value && f.value.trim()) ? esc(f.value) : '<span class="oh-empty">Not filled in yet</span>'; return '<div class="cv-field"><span class="cv-label">' + esc(f.label) + '</span><div class="cv-val">' + v + '</div></div>'; }).join(""); return (part.purpose ? '<div class="cv-purpose">' + esc(part.purpose) + '</div>' : "") + rows; }
+
+  function openPlotEditor(part) {
+    editorCtx = { kind: "plot", id: part.id }; closeModal();
+    var idx = plotIndex(part.id);
+    var fieldsHtml = part.fields.map(function (f, i) { return '<div class="field-block"><div class="field-label">' + esc(f.label) + '</div><textarea class="field-area" data-fi="' + i + '" placeholder="' + esc(FIELD_HINTS[f.label] || "") + '">' + esc(f.value) + '</textarea></div>'; }).join("");
+    editorInner.innerHTML = '<div class="editor-bar"><button class="ghost" data-back>\u2190 Back</button><div class="ed-title-static"><span class="num">' + (idx + 1) + '</span><span class="tt">' + esc(part.title) + '</span></div><span class="ed-meta"><span id="edSaved">Saved</span></span></div><div class="editor-scroll"><div class="editor-col">' + (part.purpose ? '<div class="ed-purpose">' + esc(part.purpose) + '</div>' : "") + fieldsHtml + '</div></div>';
+    editorOverlay.classList.add("show"); freezePage(true);
+    editorInner.querySelector("[data-back]").addEventListener("click", leaveEditor);
+    var areas = editorInner.querySelectorAll(".field-area");
+    for (var i = 0; i < areas.length; i++) (function (area) { area.addEventListener("input", function () { var p = plotById(editorCtx.id); if (!p) return; var fi = parseInt(area.getAttribute("data-fi"), 10); if (p.fields[fi]) { p.fields[fi].value = area.value; p.updatedAt = now(); } setSaved("Saving\u2026"); saveEditorDeb(); autoGrow(area); }); })(areas[i]);
+    requestAnimationFrame(function () { for (var k = 0; k < areas.length; k++) autoGrow(areas[k]); if (areas[0]) areas[0].focus(); });
+  }
+  function conflictPin() { var c = state.components; if (!c.conflictNeed) return ""; var lab = needLabel(c.conflictNeed), why = c.conflictWhy && c.conflictWhy.trim(); return '<div class="oh-conflict"><b>Core conflict</b><span class="ohc-why" title="' + esc(lab + (why ? " \u2014 " + c.conflictWhy : "")) + '">' + esc(lab) + (why ? " \u2014 " + esc(c.conflictWhy) : "") + '</span></div>'; }
+  function openChapterEditor(ch) {
+    editorCtx = { kind: "chapter", id: ch.id }; closeModal();
+    var options = '<option value="">\u2014 not linked \u2014</option>' + state.plot.map(function (p, i) { return '<option value="' + p.id + '"' + (ch.plotId === p.id ? " selected" : "") + '>Part ' + (i + 1) + ' \u00B7 ' + esc(p.title) + '</option>'; }).join("");
+    editorInner.innerHTML = '<div class="editor-bar"><button class="ghost" data-back>\u2190 Back</button><input class="ed-title-input" id="edTitle" type="text" value="' + esc(ch.title) + '" placeholder="Chapter title\u2026" aria-label="Chapter title" spellcheck="true" autocomplete="off"><span class="ed-meta"><span id="edCount">0 words</span> \u00B7 <span id="edSaved">Saved</span></span></div><div class="overhead"><div class="overhead-bar"><span class="oh-label">Expanding</span><select class="oh-select" id="ohSelect" aria-label="Plot part this chapter expands">' + options + '</select><button class="row-btn" id="ohView">View completed \u25BE</button></div>' + conflictPin() + '<div class="overhead-panel" id="ohPanel"><div class="oh-inner" id="ohInner"></div></div></div><div class="editor-scroll"><div class="editor-col"><textarea class="chapter-body" id="edBody" placeholder="Write the chapter\u2026" spellcheck="true"></textarea></div></div>';
+    editorOverlay.classList.add("show"); freezePage(true);
+    var titleEl = document.getElementById("edTitle"), bodyEl = document.getElementById("edBody"), sel = document.getElementById("ohSelect"), view = document.getElementById("ohView"), panel = document.getElementById("ohPanel"), inner = document.getElementById("ohInner");
+    bodyEl.value = ch.body || ""; inner.innerHTML = renderCompleted(ch.plotId ? plotById(ch.plotId) : null); updateWordCount(bodyEl.value);
+    editorInner.querySelector("[data-back]").addEventListener("click", leaveEditor);
+    titleEl.addEventListener("input", function () { var c = chapterById(editorCtx.id); if (!c) return; c.title = titleEl.value; c.updatedAt = now(); setSaved("Saving\u2026"); saveEditorDeb(); });
+    bodyEl.addEventListener("input", function () { var c = chapterById(editorCtx.id); if (!c) return; c.body = bodyEl.value; c.updatedAt = now(); updateWordCount(bodyEl.value); setSaved("Saving\u2026"); saveEditorDeb(); autoGrow(bodyEl); });
+    sel.addEventListener("change", function () { var c = chapterById(editorCtx.id); if (!c) return; c.plotId = sel.value || null; c.updatedAt = now(); inner.innerHTML = renderCompleted(c.plotId ? plotById(c.plotId) : null); save(); setSaved("Saved"); });
+    view.addEventListener("click", function () { var open = panel.classList.toggle("show"); view.textContent = open ? "Hide completed \u25B4" : "View completed \u25BE"; });
+    requestAnimationFrame(function () { autoGrow(bodyEl); bodyEl.focus(); });
+  }
+  function updateWordCount(s) { var el = document.getElementById("edCount"); if (!el) return; var w = wordCount(s); el.textContent = fmtNum(w) + (w === 1 ? " word" : " words"); }
+
+  function compileManuscript() { var L = ["# " + (state.title || "Untitled book"), ""]; state.chapters.forEach(function (c, i) { var t = c.title && c.title.trim() ? c.title.trim() : "Untitled"; L.push("## " + (i + 1) + ". " + t, ""); if (c.body && c.body.trim()) L.push(c.body.trim(), ""); else L.push("_(no text yet)_", ""); }); return L.join("\n"); }
+  function compileOutline() {
+    var c = state.components, L = ["# " + (state.title || "Untitled book") + " \u2014 outline", "", "## Components", ""];
+    L.push("- **Main character:** " + (c.mainCharacter || "\u2014"));
+    L.push("- **Setting:** " + (c.setting || "\u2014"));
+    L.push("- **Conflict (unmet need):** " + (c.conflictNeed ? needLabel(c.conflictNeed) : "\u2014"));
+    if (c.conflictWhy) L.push("  - Why: " + c.conflictWhy);
+    L.push("- **Theme:** " + (c.theme || "\u2014"), "", "## Plot", "");
+    state.plot.forEach(function (p, i) { L.push("### " + (i + 1) + ". " + p.title); if (p.purpose) L.push("_" + p.purpose + "_"); L.push(""); p.fields.forEach(function (f) { L.push("- **" + f.label + ":** " + (f.value && f.value.trim() ? f.value.trim() : "\u2014")); }); L.push(""); });
+    if (state.periods.length) { L.push("## Timeline", ""); state.periods.forEach(function (p) { var when = (p.from || p.to) ? " (" + (p.from || "?") + " \u2192 " + (p.to || "?") + ")" : ""; L.push("- **" + (p.name || "Untitled period") + "**" + when); }); L.push(""); }
+    return L.join("\n");
+  }
+  function slugTitle() { return (state.title || "book").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "book"; }
+  function doDownloadText(filename, text, mime) { var blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" }); var url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1500); }
+  function printManuscript() {
+    var root = document.getElementById("printRoot"), html = '<h1 class="pr-title">' + esc(state.title || "Untitled book") + '</h1>';
+    state.chapters.forEach(function (c, i) {
+      html += '<h2 class="pr-ch">' + (i + 1) + ". " + esc(c.title && c.title.trim() ? c.title : "Untitled") + '</h2>';
+      var body = c.body || "";
+      if (body.trim()) { var paras = body.split(/\n{2,}/); paras.forEach(function (p, pi) { html += '<p' + (pi === 0 ? ' class="first"' : '') + '>' + esc(p).replace(/\n/g, "<br>") + '</p>'; }); }
+      else html += '<p class="pr-empty">(no text yet)</p>';
+    });
+    root.innerHTML = html; document.body.classList.add("printing");
+    var done = function () { document.body.classList.remove("printing"); root.innerHTML = ""; window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done); setTimeout(function () { window.print(); }, 30); setTimeout(done, 60000);
+  }
+  function markExported() { state.lastExportAt = now(); save(); dirtySinceExport = false; if (fallbackMode) { dirty = false; setStatus("saved", "A copy was downloaded"); } checkNudge(); }
+  function defaultExportName() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return slugTitle() + "-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+  function openExport() {
+    var snaps = loadSnaps();
+    var snapHtml = snaps.length ? snaps.map(function (s, i) { var cnt = ""; try { var d = JSON.parse(s.data); var w = 0; (d.chapters || []).forEach(function (c) { w += wordCount(c.body); }); cnt = (d.chapters ? d.chapters.length : 0) + " ch \u00B7 " + fmtNum(w) + " words"; } catch (e) { } return '<div class="snap-row"><div class="snap-meta"><span class="snap-label">' + esc(s.label) + '</span><span class="snap-time">' + esc(fmtTime(s.t)) + (cnt ? " \u00B7 " + esc(cnt) : "") + '</span></div><button class="row-btn" data-restore="' + i + '">Restore</button></div>'; }).join("") : '<div class="sub">No snapshots yet. They\u2019re saved automatically before deletes and imports, and periodically as you work.</div>';
+    openModal('<div class="modal-head"><div><h3 id="modalTitle">Backup, export &amp; recover</h3></div><button class="icon ghost" data-close aria-label="Close">\u2715</button></div><div class="body">' +
+      '<div class="ex-group"><div class="ex-h">Your manuscript</div><div class="ex-actions"><button class="row-btn" id="dlManuscript">Manuscript (.md)</button><button class="row-btn" id="dlOutline">Outline (.md)</button><button class="row-btn" id="printMs">Print / PDF</button></div></div>' +
+      '<div class="ex-group"><div class="ex-h">Backup &mdash; move between devices</div><label class="field" style="margin-bottom:10px;"><span class="lab">File name</span><div style="display:flex;gap:8px;align-items:center;"><input class="input" id="exp_name" data-autofocus value="' + esc(defaultExportName()) + '"><span class="sub" style="white-space:nowrap;">.json</span></div></label><button class="primary" id="dlBackup">Download backup</button></div>' +
+      '<div class="ex-group" style="margin-bottom:4px;"><div class="ex-h">Recover</div><div class="snap-list">' + snapHtml + '</div></div></div>');
+    modal.querySelector("#dlManuscript").addEventListener("click", function () { doDownloadText(slugTitle() + "-manuscript.md", compileManuscript(), "text/markdown;charset=utf-8"); });
+    modal.querySelector("#dlOutline").addEventListener("click", function () { doDownloadText(slugTitle() + "-outline.md", compileOutline(), "text/markdown;charset=utf-8"); });
+    modal.querySelector("#printMs").addEventListener("click", function () { closeModal(); printManuscript(); });
+    modal.querySelector("#dlBackup").addEventListener("click", function () { var name = modal.querySelector("#exp_name").value.trim() || defaultExportName(); if (!/\.json$/i.test(name)) name += ".json"; doDownloadText(name, JSON.stringify(state, null, 2), "application/json"); markExported(); closeModal(); });
+    var rb = modal.querySelectorAll("[data-restore]");
+    for (var i = 0; i < rb.length; i++) (function (btn) { btn.addEventListener("click", function () { var idx = parseInt(btn.getAttribute("data-restore"), 10); if (confirm("Restore this snapshot? Your current state is snapshotted first, so you can undo this too.")) { closeModal(); restoreSnapshot(idx); } }); })(rb[i]);
+    wireClose();
+  }
+  function handleImportFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed; try { parsed = JSON.parse(reader.result); } catch (e) { alert("That file isn't valid JSON, so nothing was changed.\n\n(" + e.message + ")"); return; }
+      if (!parsed || typeof parsed !== "object" || (!Array.isArray(parsed.plot) && !Array.isArray(parsed.chapters) && !Array.isArray(parsed.books) && !Array.isArray(parsed.periods) && !Array.isArray(parsed.eras) && !parsed.components)) { alert("That doesn't look like a Chronicle backup. Nothing was changed."); return; }
+      if (!confirm("Import will replace everything currently in this book with the backup. Your current state is snapshotted first (Export \u203A Recover), so you can undo.\n\nContinue?")) return;
+      takeSnapshot("before import"); mergeLoaded(parsed); applyTheme(); save(); render();
+    };
+    reader.onerror = function () { alert("Couldn't read that file. Nothing was changed."); };
+    reader.readAsText(file);
+  }
+
+  function snippet(text, q) { var lower = text.toLowerCase(), i = lower.indexOf(q); if (i < 0) return esc(text.slice(0, 90)) + (text.length > 90 ? "\u2026" : ""); var start = Math.max(0, i - 40), end = Math.min(text.length, i + q.length + 60); return (start > 0 ? "\u2026" : "") + esc(text.slice(start, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length, end)) + (end < text.length ? "\u2026" : ""); }
+  function searchAll(q) {
+    q = q.toLowerCase(); var res = [], c = state.components;
+    function tryComp(val, where) { if (val && val.toLowerCase().indexOf(q) >= 0) res.push({ go: "components", id: "", where: where, snip: snippet(val, q) }); }
+    tryComp(c.mainCharacter, "Components \u203A Main character"); tryComp(c.setting, "Components \u203A Setting"); tryComp(c.conflictWhy, "Components \u203A Conflict"); tryComp(c.theme, "Components \u203A Theme");
+    if (c.conflictNeed && needLabel(c.conflictNeed).toLowerCase().indexOf(q) >= 0) res.push({ go: "components", id: "", where: "Components \u203A Conflict (need)", snip: snippet(needLabel(c.conflictNeed), q) });
+    state.periods.forEach(function (p) { var hay = (p.name || "") + "  \u00B7  " + (p.from || "") + "  \u00B7  " + (p.to || ""); if (hay.toLowerCase().indexOf(q) >= 0) res.push({ go: "period", id: p.id, where: "Timeline \u203A " + (p.name || "Untitled period"), snip: snippet(hay, q) }); });
+    state.plot.forEach(function (p, i) { var hay = [p.title, p.purpose].concat(p.fields.map(function (f) { return f.label + ": " + f.value; })).join("  \u00B7  "); if (hay.toLowerCase().indexOf(q) >= 0) res.push({ go: "plot", id: p.id, where: "Plot " + (i + 1) + " \u203A " + p.title, snip: snippet(hay, q) }); });
+    state.chapters.forEach(function (ch, i) { var hay = (ch.title || "Untitled") + "  \u00B7  " + (ch.body || ""); if (hay.toLowerCase().indexOf(q) >= 0) res.push({ go: "chapter", id: ch.id, where: "Chapter " + (i + 1) + " \u203A " + (ch.title || "Untitled"), snip: snippet(hay, q) }); });
+    return res.slice(0, 40);
+  }
+  function gotoSearch(go, id) {
+    if (go === "chapter") { closeModal(); var c = chapterById(id); if (c) openChapterEditor(c); }
+    else if (go === "plot") { closeModal(); var p = plotById(id); if (p) { if (state.collapsed.plot) { state.collapsed.plot = false; applyCollapsed(); } expandedPlot = null; togglePlot(p.id); } }
+    else if (go === "period") { state.collapsed.timeline = false; save(); applyCollapsed(); closeModal(); var row = document.querySelector('.period-row[data-perid="' + id + '"]'); if (row) { if (row.scrollIntoView) row.scrollIntoView({ behavior: "smooth", block: "center" }); var n = row.querySelector(".p-name"); if (n) setTimeout(function () { n.focus(); }, 250); } }
+    else if (go === "components") { state.collapsed.components = false; save(); applyCollapsed(); closeModal(); var el = document.getElementById("componentsHost"); growTextareas(document.querySelector('.sec[data-sec="components"]')); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  }
+  function openSearch() {
+    openModal('<div class="modal-head"><div><h3 id="modalTitle">Search</h3></div><button class="icon ghost" data-close aria-label="Close">\u2715</button></div><div class="body"><input class="input" id="searchInput" data-autofocus type="text" placeholder="Search components, plot, chapters, timeline\u2026" autocomplete="off"><div class="search-results" id="searchResults"></div></div>');
+    var input = modal.querySelector("#searchInput"), out = modal.querySelector("#searchResults");
+    function run() {
+      var q = input.value.trim();
+      if (q.length < 2) { out.innerHTML = '<div class="search-empty">Type at least two characters.</div>'; return; }
+      var res = searchAll(q);
+      if (!res.length) { out.innerHTML = '<div class="search-empty">No matches for &ldquo;' + esc(q) + '&rdquo;.</div>'; return; }
+      out.innerHTML = res.map(function (r) { return '<button class="sresult" data-go="' + r.go + '" data-id="' + esc(r.id) + '"><span class="sr-where">' + esc(r.where) + '</span><span class="sr-snip">' + r.snip + '</span></button>'; }).join("");
+    }
+    input.addEventListener("input", run);
+    out.addEventListener("click", function (e) { var b = e.target.closest ? e.target.closest("[data-go]") : null; if (b) gotoSearch(b.getAttribute("data-go"), b.getAttribute("data-id")); });
+    run(); wireClose();
+  }
+
+  function checkNudge() { var due = dirtySinceExport && (now() - (state.lastExportAt || 0) > 30 * 60 * 1000) && (now() > snoozeUntil); document.getElementById("nudge").classList.toggle("show", !!due); }
+
+  function applyTheme() { /* palette is owned by Theme-Kit; nothing to sync here */ }
+
+  document.getElementById("addPeriodBtn").addEventListener("click", function () { state.collapsed.timeline = false; var p = normPeriod({}); state.periods.push(p); save(); render(); var inputs = document.getElementById("periodHost").querySelectorAll(".p-name"); if (inputs.length) inputs[inputs.length - 1].focus(); });
+  document.getElementById("addChapterBtn").addEventListener("click", function () { state.collapsed.chapters = false; var c = normChapter({ title: "", body: "", plotId: null }); state.chapters.push(c); save(); render(); var inputs = document.getElementById("chapterHost").querySelectorAll(".content-title"); if (inputs.length) inputs[inputs.length - 1].focus(); });
+  document.getElementById("searchBtn").addEventListener("click", openSearch);
+  document.getElementById("exportBtn").addEventListener("click", openExport);
+  document.getElementById("bannerExport").addEventListener("click", openExport);
+  document.getElementById("nudgeExport").addEventListener("click", openExport);
+  document.getElementById("nudgeLater").addEventListener("click", function () { snoozeUntil = now() + 30 * 60 * 1000; checkNudge(); });
+  document.getElementById("importBtn").addEventListener("click", function () { document.getElementById("importFile").click(); });
+  document.getElementById("importFile").addEventListener("change", function (e) { if (e.target.files && e.target.files[0]) handleImportFile(e.target.files[0]); e.target.value = ""; });
+  var titleEl = document.getElementById("appTitle");
+  titleEl.addEventListener("input", function () { state.title = titleEl.value; document.title = (state.title && state.title.trim()) ? state.title : "Chronicle"; save(); });
+  titleEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); titleEl.blur(); } });
+
+  document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; if (editorOverlay.classList.contains("show")) { leaveEditor(); return; } if (overlay.classList.contains("show")) closeModal(); });
+
+  document.getElementById("closeBookBtn").addEventListener("click", closeBook);
+  document.getElementById("gateFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    f.text().then(function (txt) {
+      var parsed; try { parsed = JSON.parse(txt); } catch (err) { gateNote("That file isn\u2019t a readable Chronicle book."); return; }
+      state = freshState(); mergeLoaded(parsed); seedPlot();
+      fallbackMode = true; bookOpen = true; snapMem = []; dirty = false;
+      applyTheme(); render(); hideGate(); setStatus("ro");
+    })["catch"](function () { gateNote("That file couldn\u2019t be read."); });
+  });
+
+  /* ---------- every hook the browser gives us to save before you leave ---------- */
+  window.addEventListener("beforeunload", function (e) { if (bookOpen && dirty) { flushSave(); e.preventDefault(); e.returnValue = ""; return ""; } });
+  window.addEventListener("pagehide", function () { if (bookOpen && dirty) flushSave(); });
+  window.addEventListener("blur", function () { if (bookOpen && dirty) flushSave(); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && bookOpen && dirty) flushSave(); });
+  setInterval(function () { if (bookOpen && dirty) flushSave(); }, 15 * 1000);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); if (bookOpen && !fallbackMode) flushSave(); }
+  });
+
+  seedPlot();
+  window.__CHRON_LEGACY_THEME = state.theme;
+  window.__CHRON_STORAGE_KEY = STORAGE_KEY;
+  applyTheme(); wireSections(); render();
+  setStatus("none"); buildGate(); showGate();
+  setInterval(checkNudge, 60 * 1000);
+})();
+</script>
+
+<!-- ===== Theme-Kit: single-seed appearance engine (inlined, fully offline) ===== -->
+<script>window.THEME_KIT_NO_AUTO = true;</script>
+<script>
+/* =====================================================================
+   THEME-KIT  v1  —  single-seed-color palette engine (portable)
+   ---------------------------------------------------------------------
+   One seed color recolors the whole UI. A floating "Theme" button opens
+   a color wheel + Light<->Dark depth slider + Brightness slider + a
+   system-font picker + preset swatches. No dependencies, no web fonts,
+   no network, no browser storage. Works by including this one file.
+
+   HOW IT WORKS
+   - It writes CSS custom properties onto :root (--bg, --card, --ink, ...).
+   - YOUR page's CSS must CONSUME those variables for the page to recolor.
+     (See the variable contract in THEME-KIT-README.md / the demo file.)
+
+   QUICK START
+     Add a <script src="theme-kit.js"> tag (with its matching closing tag) to your page.
+   That's it — a Theme button appears bottom-right and the variables are
+   live immediately. Build your page using the variables it sets.
+
+   OPTIONAL API (all optional)
+     ThemeKit.get()                       -> {h,s,depth,bright,font}
+     ThemeKit.set({h,s,depth,bright,font})-> apply a partial change
+     ThemeKit.reset()                     -> back to the default seed
+     ThemeKit.onChange(fn)                -> called with state on every change
+     ThemeKit.mount({ position, label, presets, fonts, persist })
+        position : 'br'|'bl'|'tr'|'tl'  (default 'br')
+        label    : button text (default 'Theme')
+        presets  : [{name,h,s,depth,bright}, ...]
+        fonts    : [{id,label,stack}, ...]
+        persist  : { load:()=>state|null, save:(state)=>void }   // you wire this
+   NOTE: persist is OFF by default (good for privacy/HIPAA contexts). If you
+   want the choice remembered, pass persist with localStorage in YOUR app.
+   ===================================================================== */
+(function (root) {
+  'use strict';
+
+  var DEFAULT = { h: 214, s: 24, depth: 95, bright: 0, font: 'system' };
+
+  var FONTS = [
+    { id: 'system',  label: 'System',  stack: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif' },
+    { id: 'humanist',label: 'Humanist',stack: '"Segoe UI",Roboto,system-ui,"Helvetica Neue",sans-serif' },
+    { id: 'grotesk', label: 'Grotesk', stack: '"Helvetica Neue",Arial,system-ui,sans-serif' },
+    { id: 'serif',   label: 'Serif',   stack: 'Georgia,"Times New Roman",Times,serif' },
+    { id: 'mono',    label: 'Mono',    stack: 'ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace' }
+  ];
+
+  var PRESETS = [
+    { name: 'Teal',   h: 174, s: 60, depth: 90, bright: 0 },
+    { name: 'Indigo', h: 244, s: 55, depth: 92, bright: 0 },
+    { name: 'Slate',  h: 215, s: 24, depth: 90, bright: 0 },
+    { name: 'Rose',   h: 345, s: 55, depth: 92, bright: 0 },
+    { name: 'Amber',  h: 38,  s: 70, depth: 92, bright: 0 },
+    { name: 'Forest', h: 150, s: 45, depth: 16, bright: 0 },
+    { name: 'Ocean',  h: 202, s: 58, depth: 14, bright: 2 },
+    { name: 'Plum',   h: 286, s: 44, depth: 18, bright: 0 }
+  ];
+
+  // ---- math helpers -------------------------------------------------
+  function clamp(n, lo, hi) { n = +n; if (n < lo) return lo; if (n > hi) return hi; return n; }
+  function hsl(h, s, l) { return 'hsl(' + Math.round(((h % 360) + 360) % 360) + ',' + Math.round(clamp(s, 0, 100)) + '%,' + Math.round(clamp(l, 0, 100)) + '%)'; }
+
+  // ---- the palette: one seed -> every surface ----------------------
+  function buildPalette(t) {
+    var H = t.h, S = clamp(t.s, 0, 100), bright = clamp(t.bright || 0, -16, 16);
+    var baseBgL = 10 + (t.depth / 100) * 82;     // depth 0 = near-black, 100 = near-white
+    var dark = baseBgL < 55;
+    var bgL = clamp(baseBgL + bright, 4, 96);
+
+    // saturation roles: page carries the color; cards/text stay near-neutral; borders keep some hue
+    var bgSat   = clamp(S * 0.55, 14, 60);
+    var cardSat = clamp(S * 0.12, 4, 16);
+    var lineSat = clamp(S * 0.42, 12, 48);
+    var inkSat  = clamp(S * 0.08, 3, 11);
+
+    function up(amt) { return clamp(bgL + amt, 3, 99); }                       // a lighter surface
+    function down(amt) { return clamp(bgL - amt, 1, 99); }                     // a darker surface
+
+    var P = {};
+    P['--bg']         = hsl(H, bgSat, bgL);
+    P['--card']       = hsl(H, cardSat, up(dark ? 9 : 11));
+    P['--surface-2']  = hsl(H, cardSat, up(dark ? 5 : 6));
+    P['--surface-3']  = hsl(H, cardSat, up(dark ? 13 : 3));
+    P['--field']      = hsl(H, cardSat, up(dark ? 6 : 9));
+    P['--field-hover']= hsl(H, cardSat, up(dark ? 10 : 5));
+    P['--line']       = hsl(H, lineSat, dark ? up(16) : down(13));
+    P['--line-soft']  = hsl(H, lineSat, dark ? up(10) : down(7));
+    P['--edge']       = hsl(H, lineSat, dark ? up(26) : down(26));
+    P['--ink']        = hsl(H, inkSat, dark ? 95 : 16);
+    P['--ink-soft']   = hsl(H, inkSat, dark ? 78 : 30);
+    P['--muted']      = hsl(H, inkSat, dark ? 66 : 44);
+
+    // accent: a neighbouring hue, more saturated, readable in either mode
+    var aH = H + 22;
+    var aS = clamp(S < 40 ? S + 34 : S + 12, 60, 96);
+    var aL = clamp((dark ? 58 : 46) + bright * 0.4, 30, 72);
+    P['--accent']      = hsl(aH, aS, aL);
+    P['--accent-soft'] = hsl(aH, clamp(aS - 12, 24, 90), dark ? clamp(aL - 30, 12, 42) : clamp(aL + 40, 72, 96));
+    P['--accent-ink']  = hsl(aH, aS, dark ? clamp(aL + 20, 52, 88) : clamp(aL - 16, 18, 46));
+    P['--on-accent']   = aL > 62 ? '#10161f' : '#ffffff';
+
+    // severity ramp (green->amber->orange->red), mode-aware so it stays readable
+    if (dark) {
+      P['--s0'] = '#4ade80'; P['--s0bg'] = '#0e2a1a';
+      P['--s1'] = '#fbbf24'; P['--s1bg'] = '#33270a';
+      P['--s2'] = '#fb923c'; P['--s2bg'] = '#351e0d';
+      P['--s3'] = '#f87171'; P['--s3bg'] = '#371616';
+    } else {
+      P['--s0'] = '#15803d'; P['--s0bg'] = '#dcfce7';
+      P['--s1'] = '#b45309'; P['--s1bg'] = '#fef3c7';
+      P['--s2'] = '#c2410c'; P['--s2bg'] = '#ffedd5';
+      P['--s3'] = '#b91c1c'; P['--s3bg'] = '#fee2e2';
+    }
+    P['--theme-dark'] = dark ? '1' : '0';
+    return P;
+  }
+
+  function fontStack(id) {
+    for (var i = 0; i < FONTS.length; i++) if (FONTS[i].id === id) return FONTS[i].stack;
+    return FONTS[0].stack;
+  }
+
+  // ---- state + application -----------------------------------------
+  var state = assign({}, DEFAULT);
+  var listeners = [];
+  var opts = { position: 'br', label: 'Theme', presets: PRESETS, fonts: FONTS, persist: null };
+
+  function assign(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
+
+  function apply() {
+    var P = buildPalette(state), rootStyle = document.documentElement.style;
+    for (var k in P) if (Object.prototype.hasOwnProperty.call(P, k)) rootStyle.setProperty(k, P[k]);
+    rootStyle.setProperty('--font', fontStack(state.font));
+    document.documentElement.style.fontFamily = 'var(--font)';
+    if (opts.persist && opts.persist.save) { try { opts.persist.save(assign({}, state)); } catch (e) {} }
+    for (var i = 0; i < listeners.length; i++) { try { listeners[i](assign({}, state)); } catch (e) {} }
+    syncControls();
+  }
+
+  function setState(patch) { assign(state, patch || {}); apply(); }
+
+  // ---- UI -----------------------------------------------------------
+  var ui = {}; // refs
+
+  var CSS = [
+    '.tk-fab{position:fixed;z-index:9998;display:inline-flex;align-items:center;gap:7px;',
+    '  padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);',
+    '  color:var(--ink);font:600 13px/1 var(--font,inherit);cursor:pointer;',
+    '  box-shadow:0 6px 20px rgba(2,6,23,.18)}',
+    '.tk-fab:hover{border-color:var(--edge)}',
+    '.tk-fab .tk-dot{width:13px;height:13px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}',
+    '.tk-fab.br{right:18px;bottom:18px}.tk-fab.bl{left:18px;bottom:18px}',
+    '.tk-fab.tr{right:18px;top:18px}.tk-fab.tl{left:18px;top:18px}',
+    '.tk-pop{position:fixed;z-index:9999;width:300px;max-width:calc(100vw - 24px);',
+    '  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;',
+    '  box-shadow:0 18px 50px rgba(2,6,23,.32);padding:16px;font:13px/1.45 var(--font,inherit);',
+    '  display:none}',
+    '.tk-pop.open{display:block}',
+    '.tk-pop h4{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em}',
+    '.tk-wheel{position:relative;width:170px;height:170px;margin:2px auto 14px;border-radius:50%;',
+    '  cursor:crosshair;touch-action:none;',
+    '  background:radial-gradient(circle at center,#fff 0%,rgba(255,255,255,0) 70%),',
+    '  conic-gradient(from 90deg,hsl(0,90%,55%),hsl(60,90%,55%),hsl(120,90%,55%),hsl(180,90%,55%),hsl(240,90%,55%),hsl(300,90%,55%),hsl(360,90%,55%));',
+    '  box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}',
+    '.tk-thumb{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;',
+    '  box-shadow:0 1px 4px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}',
+    '.tk-row{margin:11px 0}',
+    '.tk-row label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;',
+    '  display:flex;justify-content:space-between}',
+    '.tk-slider{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:5px;outline:none;',
+    '  background:var(--surface-3)}',
+    '.tk-slider#tk-depth{background:linear-gradient(90deg,#111,#9aa3b2,#fff)}',
+    '.tk-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;',
+    '  background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}',
+    '.tk-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);',
+    '  border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}',
+    '.tk-sws{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 2px}',
+    '.tk-sw{width:26px;height:26px;border-radius:50%;border:1px solid rgba(0,0,0,.15);cursor:pointer;',
+    '  position:relative;padding:0}',
+    '.tk-sw .ac{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--card)}',
+    '.tk-fonts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}',
+    '.tk-font{flex:1 1 auto;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--field);',
+    '  color:var(--ink);cursor:pointer;font-size:12px;text-align:center}',
+    '.tk-font.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}',
+    '.tk-reset{margin-top:14px;width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;',
+    '  background:var(--field);color:var(--ink);cursor:pointer;font-size:12px;font-weight:600}',
+    '.tk-reset:hover{border-color:var(--edge)}',
+    '@media (max-width:520px){.tk-pop{left:12px!important;right:12px!important;width:auto}}'
+  ].join('');
+
+  function injectCSS() {
+    if (document.getElementById('tk-style')) return;
+    var s = document.createElement('style'); s.id = 'tk-style'; s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  function build() {
+    injectCSS();
+
+    var fab = el('button', 'tk-fab ' + opts.position);
+    fab.appendChild(el('span', 'tk-dot'));
+    fab.appendChild(document.createTextNode(opts.label));
+    fab.setAttribute('aria-label', 'Open theme picker');
+
+    var pop = el('div', 'tk-pop');
+    pop.innerHTML =
+      '<h4>Appearance</h4>' +
+      '<div class="tk-wheel" id="tk-wheel"><div class="tk-thumb" id="tk-thumb"></div></div>' +
+      '<div class="tk-row"><label>Dark <span>\u2194</span> Light</label>' +
+      '<input class="tk-slider" id="tk-depth" type="range" min="0" max="100" step="1"></div>' +
+      '<div class="tk-row"><label>Dimmer <span>\u2194</span> Brighter</label>' +
+      '<input class="tk-slider" id="tk-bright" type="range" min="-16" max="16" step="1"></div>' +
+      '<div class="tk-row"><label>Presets</label><div class="tk-sws" id="tk-sws"></div></div>' +
+      '<div class="tk-row"><label>Font</label><div class="tk-fonts" id="tk-fonts"></div></div>' +
+      '<button class="tk-reset" id="tk-reset">Reset to default</button>';
+
+    document.body.appendChild(fab);
+    document.body.appendChild(pop);
+
+    ui.fab = fab; ui.pop = pop;
+    ui.wheel = pop.querySelector('#tk-wheel');
+    ui.thumb = pop.querySelector('#tk-thumb');
+    ui.depth = pop.querySelector('#tk-depth');
+    ui.bright = pop.querySelector('#tk-bright');
+    ui.sws = pop.querySelector('#tk-sws');
+    ui.fonts = pop.querySelector('#tk-fonts');
+
+    // presets
+    opts.presets.forEach(function (p) {
+      var pv = buildPalette(p);
+      var b = el('button', 'tk-sw'); b.style.background = pv['--bg'];
+      var ac = el('span', 'ac'); ac.style.background = pv['--accent']; b.appendChild(ac);
+      b.title = p.name;
+      b.addEventListener('click', function () { setState({ h: p.h, s: p.s, depth: p.depth, bright: p.bright || 0 }); });
+      ui.sws.appendChild(b);
+    });
+
+    // fonts
+    opts.fonts.forEach(function (f) {
+      var b = el('button', 'tk-font', f.label); b.dataset.font = f.id; b.style.fontFamily = f.stack;
+      b.addEventListener('click', function () { setState({ font: f.id }); });
+      ui.fonts.appendChild(b);
+    });
+
+    // toggle
+    fab.addEventListener('click', function (e) { e.stopPropagation(); placePopover(); pop.classList.toggle('open'); });
+    document.addEventListener('click', function (e) { if (pop.classList.contains('open') && !pop.contains(e.target) && e.target !== fab && !fab.contains(e.target)) pop.classList.remove('open'); });
+
+    // sliders
+    ui.depth.addEventListener('input', function () { setState({ depth: +ui.depth.value }); });
+    ui.bright.addEventListener('input', function () { setState({ bright: +ui.bright.value }); });
+    pop.querySelector('#tk-reset').addEventListener('click', function () { reset(); });
+
+    // wheel drag
+    var dragging = false;
+    function pick(ev) {
+      var r = ui.wheel.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var px = (ev.touches ? ev.touches[0].clientX : ev.clientX);
+      var py = (ev.touches ? ev.touches[0].clientY : ev.clientY);
+      var dx = px - cx, dy = py - cy;
+      var deg = Math.atan2(dy, dx) * 180 / Math.PI;
+      var hue = ((deg % 360) + 360) % 360;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var sat = clamp((dist / (r.width / 2)) * 100, 0, 100);
+      setState({ h: hue, s: sat });
+    }
+    ui.wheel.addEventListener('pointerdown', function (e) { dragging = true; ui.wheel.setPointerCapture && ui.wheel.setPointerCapture(e.pointerId); pick(e); });
+    ui.wheel.addEventListener('pointermove', function (e) { if (dragging) pick(e); });
+    window.addEventListener('pointerup', function () { dragging = false; });
+
+    syncControls();
+  }
+
+  function placePopover() {
+    var r = ui.fab.getBoundingClientRect();
+    var pop = ui.pop; pop.style.visibility = 'hidden'; pop.classList.add('open');
+    var pw = pop.offsetWidth, ph = pop.offsetHeight; pop.classList.remove('open'); pop.style.visibility = '';
+    var pos = opts.position, m = 12;
+    var left = (pos === 'bl' || pos === 'tl') ? r.left : r.right - pw;
+    var top = (pos === 'tr' || pos === 'tl') ? r.bottom + 8 : r.top - ph - 8;
+    left = clamp(left, m, window.innerWidth - pw - m);
+    top = clamp(top, m, window.innerHeight - ph - m);
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+
+  function syncControls() {
+    if (!ui.wheel) return;
+    // thumb position from h/s
+    var rad = (state.h) * Math.PI / 180;
+    var frac = clamp(state.s, 0, 100) / 100;
+    var cx = 50 + Math.cos(rad) * 50 * frac;
+    var cy = 50 + Math.sin(rad) * 50 * frac;
+    ui.thumb.style.left = cx + '%'; ui.thumb.style.top = cy + '%';
+    ui.thumb.style.background = hsl(state.h, Math.max(state.s, 35), 52);
+    if (document.activeElement !== ui.depth) ui.depth.value = state.depth;
+    if (document.activeElement !== ui.bright) ui.bright.value = state.bright;
+    var fbs = ui.fonts.querySelectorAll('.tk-font');
+    for (var i = 0; i < fbs.length; i++) fbs[i].classList.toggle('on', fbs[i].dataset.font === state.font);
+  }
+
+  function reset() { state = assign({}, DEFAULT); apply(); }
+
+  // ---- public API ---------------------------------------------------
+  var API = {
+    get: function () { return assign({}, state); },
+    set: function (patch) { setState(patch); },
+    reset: reset,
+    onChange: function (fn) { if (typeof fn === 'function') listeners.push(fn); return API; },
+    buildPalette: buildPalette,
+    fonts: FONTS,
+    presets: PRESETS,
+    mount: function (o) {
+      o = o || {};
+      if (o.position) opts.position = o.position;
+      if (o.label) opts.label = o.label;
+      if (o.presets) opts.presets = o.presets;
+      if (o.fonts) { opts.fonts = o.fonts; FONTS = o.fonts; }
+      if (o.persist) opts.persist = o.persist;
+      var saved = null;
+      if (opts.persist && opts.persist.load) { try { saved = opts.persist.load(); } catch (e) {} }
+      if (saved) assign(state, saved);
+      if (document.body) { build(); apply(); }
+      else document.addEventListener('DOMContentLoaded', function () { build(); apply(); });
+      return API;
+    }
+  };
+
+  root.ThemeKit = API;
+
+  // auto-mount with defaults unless the host set window.THEME_KIT_NO_AUTO = true
+  if (typeof document !== 'undefined' && !root.THEME_KIT_NO_AUTO) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { API.mount(); });
+    else API.mount();
+  }
+
+  // expose for Node syntax-check / testing (no effect in browser)
+  if (typeof module !== 'undefined' && module.exports) module.exports = { buildPalette: buildPalette, FONTS: FONTS, PRESETS: PRESETS, DEFAULT: DEFAULT };
+
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+/* Theme-Kit glue for Chronicle: brand presets, a second accent derived from the
+   same seed (so "sequel" beats stay distinct in any theme), and persistence
+   wired to localStorage so the chosen look sticks between sessions. */
+(function () {
+  if (!window.ThemeKit) return;
+
+  function clamp(n, lo, hi) { n = +n; return n < lo ? lo : n > hi ? hi : n; }
+  function hsl(h, s, l) {
+    return 'hsl(' + Math.round(((h % 360) + 360) % 360) + ',' +
+      Math.round(clamp(s, 0, 100)) + '%,' + Math.round(clamp(l, 0, 100)) + '%)';
+  }
+
+  // Remember the appearance per file location (same scoping Chronicle uses for
+  // its own data), so each file in each browser keeps its own theme.
+  function pathKey() {
+    var p = (location.pathname || '') + (location.search || ''), h = 5381;
+    for (var i = 0; i < p.length; i++) h = (((h << 5) + h) ^ p.charCodeAt(i)) >>> 0;
+    return 'chronicle::' + h.toString(36);
+  }
+  var TKEY = (window.__CHRON_STORAGE_KEY || pathKey()) + '::theme';
+  var LEGACY_TKEY = 'chronicle.theme.v1';
+  function loadTheme() {
+    try {
+      var raw = localStorage.getItem(TKEY);
+      if (raw == null) raw = localStorage.getItem(LEGACY_TKEY); // one-time migration from the old shared key
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function saveTheme(s) { try { localStorage.setItem(TKEY, JSON.stringify(s)); } catch (e) {} }
+
+  // Second accent: rotate the seed hue and mirror the engine's accent treatment,
+  // so one seed color still recolors everything while scene vs. sequel read apart.
+  ThemeKit.onChange(function (st) {
+    var dark = ThemeKit.buildPalette(st)['--theme-dark'] === '1';
+    var H = st.h + 122, S = clamp(st.s, 0, 100);
+    var aS = clamp(S < 40 ? S + 30 : S + 10, 50, 90);
+    var aL = clamp(dark ? 60 : 47, 30, 72);
+    var rs = document.documentElement.style;
+    rs.setProperty('--accent2', hsl(H, aS, aL));
+    rs.setProperty('--accent2-weak', hsl(H, clamp(aS - 14, 18, 82),
+      dark ? clamp(aL - 32, 12, 42) : clamp(aL + 41, 72, 96)));
+  });
+
+  ThemeKit.mount({
+    label: 'Theme',
+    position: 'br',
+    persist: { load: loadTheme, save: saveTheme },
+    presets: [
+      { name: 'Slate',    h: 214, s: 24, depth: 95, bright: 0 },
+      { name: 'Midnight', h: 214, s: 26, depth: 14, bright: 0 },
+      { name: 'Indigo',   h: 244, s: 52, depth: 94, bright: 0 },
+      { name: 'Teal',     h: 174, s: 52, depth: 94, bright: 0 },
+      { name: 'Rose',     h: 345, s: 50, depth: 94, bright: 0 },
+      { name: 'Amber',    h: 38,  s: 60, depth: 95, bright: 1 },
+      { name: 'Forest',   h: 150, s: 42, depth: 16, bright: 0 },
+      { name: 'Ocean',    h: 202, s: 56, depth: 13, bright: 2 }
+    ]
+  });
+
+  // First run only: honor a dark preference carried over from the old file.
+  if (!loadTheme() && window.__CHRON_LEGACY_THEME === 'dark') {
+    ThemeKit.set({ h: 214, s: 26, depth: 14, bright: 0 });
+  }
+})();
+</script>
+</body>
+</html>
